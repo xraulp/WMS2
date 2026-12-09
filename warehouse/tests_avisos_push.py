@@ -373,6 +373,40 @@ class DispositivosTests(Base):
         self._post('/push/quitar/', {'endpoint': ajeno.endpoint})
         self.assertFalse(PushSubscription.objects.exists())
 
+    def test_al_cerrar_sesion_el_telefono_deja_de_recibir_sus_avisos(self):
+        # Lo que paso en produccion el 9 dic 2026: el iPhone activado con el
+        # usuario del cliente seguia sonando con sus avisos despues de que
+        # cerro sesion y entro un operador.
+        self.client.force_login(self.del_cliente)
+        self._post('/push/suscribir/', self.SUSCRIPCION)
+        self.client.get('/logout/')
+        self.assertFalse(PushSubscription.objects.exists())
+
+    def test_cerrar_sesion_en_la_computadora_no_suelta_el_telefono(self):
+        telefono = self._dispositivo(self.ana)
+        self.client.force_login(self.ana)
+        self._post('/push/suscribir/', self.SUSCRIPCION)
+        self.client.get('/logout/')
+        self.assertEqual(list(PushSubscription.objects.all()), [telefono])
+
+    def test_quien_entra_despues_recupera_el_telefono_a_su_nombre(self):
+        self.client.force_login(self.del_cliente)
+        self._post('/push/suscribir/', self.SUSCRIPCION)
+        self.client.get('/logout/')
+        self.client.force_login(self.ana)
+        self._post('/push/suscribir/', self.SUSCRIPCION)
+        self.assertEqual(PushSubscription.objects.get().user, self.ana)
+        self.client.get('/logout/')
+        self.assertFalse(PushSubscription.objects.exists())
+
+    def test_las_pantallas_principales_vinculan_el_telefono(self):
+        for usuario in (self.ana, self.del_cliente):
+            self.client.force_login(usuario)
+            for ruta in ('/dashboard/', '/mobile/'):
+                r = self.client.get(ruta)
+                self.assertEqual(r.status_code, 200, (usuario, ruta))
+                self.assertContains(r, "Notification.permission !== 'granted'")
+
     def test_aviso_de_prueba(self):
         self._dispositivo(self.ana)
         self.client.force_login(self.ana)

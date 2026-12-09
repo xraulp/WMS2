@@ -183,6 +183,8 @@ def login_view(request):
 
 
 def logout_view(request):
+    from .vistas_push import soltar_al_salir
+    soltar_al_salir(request)
     logout(request)
     return redirect('login')
 

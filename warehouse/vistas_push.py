@@ -15,6 +15,23 @@ from django.views.decorators.http import require_POST
 from . import avisos_push
 from .models import PushSubscription, UserProfile
 
+# El endpoint del dispositivo desde el que se abrio esta sesion.
+SESION_ENDPOINT = 'push_endpoint'
+
+
+def soltar_al_salir(request):
+    """
+    Al cerrar sesion, el dispositivo deja de recibir los avisos de ese usuario.
+
+    El permiso de avisos es del navegador y sobrevive al cierre de sesion; lo
+    que se borra es el renglon que lo une al usuario. El navegador sigue
+    suscrito, asi que quien entre despues en ese telefono lo recupera a su
+    nombre sin volver a pulsar nada (`partials/push_vincular.html`).
+    """
+    endpoint = request.session.get(SESION_ENDPOINT)
+    if endpoint and request.user.is_authenticated:
+        PushSubscription.objects.filter(user=request.user, endpoint=endpoint).delete()
+
 
 @never_cache
 def service_worker(request):
@@ -106,6 +123,10 @@ def suscribir(request):
             'user_agent': request.META.get('HTTP_USER_AGENT', '')[:300],
             'es_movil': bool(datos.get('es_movil')),
         })
+    # La sesion recuerda que dispositivo es el suyo, para soltarlo al salir
+    # (`soltar_al_salir`). Sin esto, el telefono seguia recibiendo los avisos
+    # del ultimo usuario aunque ya hubiera cerrado sesion o entrado otro.
+    request.session[SESION_ENDPOINT] = endpoint
     return JsonResponse({'ok': True, 'dispositivos': request.user.push_subscriptions.count()})
 
 
@@ -119,6 +140,8 @@ def quitar(request):
         endpoint = ''
     if endpoint:
         PushSubscription.objects.filter(user=request.user, endpoint=endpoint).delete()
+        if request.session.get(SESION_ENDPOINT) == endpoint:
+            del request.session[SESION_ENDPOINT]
     return JsonResponse({'ok': True, 'dispositivos': request.user.push_subscriptions.count()})
 
 

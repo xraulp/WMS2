@@ -1,0 +1,33 @@
+{% comment %}
+Une el dispositivo con quien acaba de entrar.
+
+El permiso de avisos es del navegador; el renglon que dice de quien son los
+avisos lo borra el cierre de sesion (`vistas_push.soltar_al_salir`). Si este
+navegador ya tenia avisos activados, aqui se vuelven a dar de alta a nombre de
+la sesion abierta, sin pedir nada: asi el telefono siempre recibe los avisos
+de quien esta dentro, y de nadie mas.
+
+No pide permiso ni crea suscripciones: eso solo se hace con el boton de
+"Mi cuenta", porque los navegadores exigen que lo pulse una persona.
+{% endcomment %}
+{% if user.is_authenticated %}
+<script>
+(function () {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) ||
+      !('Notification' in window) || Notification.permission !== 'granted') return;
+  navigator.serviceWorker.getRegistration('/')
+    .then(function (reg) { return reg ? reg.pushManager.getSubscription() : null; })
+    .then(function (s) {
+      if (!s) return;
+      var d = s.toJSON();
+      d.es_movil = /Android|iPhone|iPad|iPod|Mobile/.test(navigator.userAgent);
+      return fetch('{% url "push_suscribir" %}', {
+        method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+        body: JSON.stringify(d)
+      });
+    })
+    .catch(function () {});
+})();
+</script>
+{% endif %}
