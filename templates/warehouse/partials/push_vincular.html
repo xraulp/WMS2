@@ -13,12 +13,12 @@ No pide permiso ni crea suscripciones: eso solo se hace con el boton de
 {% if user.is_authenticated %}
 <script>
 (function () {
-  if (!('serviceWorker' in navigator) || !('PushManager' in window) ||
-      !('Notification' in window) || Notification.permission !== 'granted') return;
-  // `register` y no `getRegistration`: en el iPhone, `getRegistration` no
-  // devolvia nada y el telefono se quedaba a nombre del usuario anterior.
-  // Registrar otra vez el mismo service worker no cambia nada; es lo mismo
-  // que hace "Mi cuenta", que si funciona ahi.
+  // Sin revisar `Notification.permission`: en el iPhone no decia 'granted'
+  // en esta pantalla aunque los avisos si llegaban, y el script se detenia
+  // ahi. Si no hay permiso, tampoco hay suscripcion y no se manda nada.
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+  // Igual que "Mi cuenta", que se probo en el iPhone: registrar otra vez el
+  // mismo service worker no cambia nada y devuelve su registro.
   navigator.serviceWorker.register('{% url "push_service_worker" %}', {scope: '/'})
     .then(function (reg) { return reg.pushManager.getSubscription(); })
     .then(function (s) {

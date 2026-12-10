@@ -405,7 +405,7 @@ class DispositivosTests(Base):
             for ruta in ('/dashboard/', '/mobile/'):
                 r = self.client.get(ruta)
                 self.assertEqual(r.status_code, 200, (usuario, ruta))
-                self.assertContains(r, "Notification.permission !== 'granted'")
+                self.assertContains(r, 'pushManager.getSubscription()')
 
     def test_aviso_de_prueba(self):
         self._dispositivo(self.ana)
