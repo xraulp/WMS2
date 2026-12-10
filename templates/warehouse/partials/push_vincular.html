@@ -15,8 +15,12 @@ No pide permiso ni crea suscripciones: eso solo se hace con el boton de
 (function () {
   if (!('serviceWorker' in navigator) || !('PushManager' in window) ||
       !('Notification' in window) || Notification.permission !== 'granted') return;
-  navigator.serviceWorker.getRegistration('/')
-    .then(function (reg) { return reg ? reg.pushManager.getSubscription() : null; })
+  // `register` y no `getRegistration`: en el iPhone, `getRegistration` no
+  // devolvia nada y el telefono se quedaba a nombre del usuario anterior.
+  // Registrar otra vez el mismo service worker no cambia nada; es lo mismo
+  // que hace "Mi cuenta", que si funciona ahi.
+  navigator.serviceWorker.register('{% url "push_service_worker" %}', {scope: '/'})
+    .then(function (reg) { return reg.pushManager.getSubscription(); })
     .then(function (s) {
       if (!s) return;
       var d = s.toJSON();
