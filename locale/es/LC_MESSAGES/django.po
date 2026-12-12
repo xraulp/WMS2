@@ -4954,6 +4954,9 @@ msgstr "Costo (USD)"
 msgid "No price yet"
 msgstr "Sin precio aún"
 
+msgid "No company (tests)"
+msgstr "Sin empresa (pruebas)"
+
 msgid "No WhatsApp or SMS sent in this month."
 msgstr "No se mandó ningún WhatsApp ni SMS en este mes."
 

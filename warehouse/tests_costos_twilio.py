@@ -151,6 +151,11 @@ class ConsumoTests(Base):
         filas, _total = costos_twilio.consumo(*costos_twilio.mes_de(self._mes()))
         self.assertEqual(filas, [])
 
+    def test_los_de_prueba_sin_empresa_se_nombran(self):
+        self._log(None, 'WHATSAPP', sid='wamid.X')
+        filas, _total = costos_twilio.consumo(*costos_twilio.mes_de(self._mes()))
+        self.assertEqual(filas[0]['nombre'], 'No company (tests)')
+
     def test_mes_mal_escrito(self):
         self.assertIsNone(costos_twilio.mes_de('diciembre'))
         inicio, fin = costos_twilio.mes_de('2026-12')

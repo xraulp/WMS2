@@ -22,6 +22,7 @@ from decimal import Decimal, InvalidOperation
 from django.conf import settings
 from django.db.models import Count, Q, Sum
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from .models import NotificationLog, Tenant
 
@@ -152,7 +153,7 @@ def consumo(inicio, fin):
     resultado = []
     for tenant_id, t in filas.items():
         t['tenant_id'] = tenant_id
-        t['nombre'] = nombres.get(tenant_id, '—')
+        t['nombre'] = nombres.get(tenant_id) or str(_('No company (tests)'))
         resultado.append(t)
     resultado.sort(key=lambda t: (-t['costo'], t['nombre']))
     total = {
