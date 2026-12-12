@@ -38,9 +38,19 @@ from django.template import loader
 from django.urls import reverse_lazy
 from django.utils.translation import gettext as _
 
-from . import avisos_push, vistas_push
+from . import avisos_push, sms, vistas_push
 from .context_processors import es_telefono
-from .models import PlatformUser, UserProfile
+from .models import ConsentimientoSms, PlatformUser, UserProfile
+
+
+def cliente_con_sms(perfil):
+    """
+    El cliente cuyos SMS puede autorizar o apagar este usuario: el suyo, si es
+    usuario de un cliente. Los operadores lo hacen en la ficha, no aqui.
+    """
+    if perfil is None or perfil.tenant_id is None or not perfil.is_customer():
+        return None
+    return perfil.customer
 
 
 def _de_donde_viene(user, request):
@@ -134,6 +144,7 @@ def mi_cuenta(request):
     perfil  = UserProfile.objects.filter(user=usuario).select_related('tenant').first()
 
     msg, msg_error, seccion = '', False, ''
+    sms_escrito = None
 
     if request.method == 'POST':
         accion = request.POST.get('action')
@@ -169,6 +180,29 @@ def mi_cuenta(request):
                        else _('Recovery email removed. Without one, only an '
                               'administrator can reset your password.'))
 
+        elif accion == 'sms' and cliente_con_sms(perfil) is not None:
+            # El numero y la autorizacion de SMS de su empresa. Lo que se
+            # acepta queda guardado con su texto en `ConsentimientoSms`.
+            seccion = 'sms'
+            cliente = cliente_con_sms(perfil)
+            if request.POST.get('sms_off'):
+                crudo, quiere = cliente.sms_phone, False
+            else:
+                crudo = request.POST.get('sms_phone', '')
+                quiere = request.POST.get('sms_consent') == 'on'
+            problema = sms.aplicar(cliente, crudo, quiere, usuario,
+                                   ConsentimientoSms.CUENTA, sms.ip_de(request))
+            if problema:
+                msg, msg_error = problema, True
+                sms_escrito = crudo
+            elif quiere:
+                cliente.save()
+                msg = _('Done: SMS notices are authorized on this number.')
+            else:
+                cliente.save()
+                msg = _('Done: SMS notices are off. Nobody but you can turn them back on.')
+
+    cliente_sms = cliente_con_sms(perfil)
     return render(request, 'warehouse/cuenta.html', {
         'perfil': perfil,
         'tenant': perfil.tenant if perfil else None,
@@ -190,6 +224,11 @@ def mi_cuenta(request):
         'push_problema': (avisos_push.problema_con_las_llaves()
                           if avisos_push.push_disponible() else ''),
         'push_dispositivos': usuario.push_subscriptions.count(),
+        'sms_cliente': cliente_sms,
+        # Con un error se devuelve lo que se tecleo, para corregirlo.
+        'sms_phone_bonito': (sms_escrito if sms_escrito is not None
+                             else sms.bonito(cliente_sms.sms_phone) if cliente_sms else ''),
+        'sms_texto': sms.texto_del_consentimiento(cliente_sms) if cliente_sms else '',
     })
 
 

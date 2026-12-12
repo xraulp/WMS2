@@ -42,7 +42,7 @@ de iPhone hace zoom al entrar en el campo y descoloca la pantalla.
     label{display:block;font-size:11px;font-weight:600;text-transform:uppercase;
           letter-spacing:.06em;color:var(--soft);margin-bottom:6px}
     .campo{margin-bottom:14px}
-    input[type=password],input[type=email]{width:100%;padding:11px 12px;font-size:16px;
+    input[type=password],input[type=email],input[type=tel]{width:100%;padding:11px 12px;font-size:16px;
           font-family:'IBM Plex Sans',sans-serif;color:var(--ink);background:var(--bg-sutil);
           border:1px solid var(--bdr-fuerte);border-radius:var(--r);outline:none}
     input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--asoft)}
@@ -57,6 +57,9 @@ de iPhone hace zoom al entrar en el campo y descoloca la pantalla.
     .aviso.ok{background:var(--ok-bg);color:var(--ok-ink-fuerte);border:1px solid var(--green)}
     .aviso.mal{background:var(--err-bg);color:var(--err-ink);border:1px solid var(--err-bdr)}
     .nota{font-size:12px;line-height:1.6;color:var(--soft);margin-top:12px}
+    .consentir{display:flex;gap:10px;align-items:flex-start;text-transform:none;letter-spacing:0;
+               font-size:12px;font-weight:400;line-height:1.55;color:var(--ink);cursor:pointer}
+    .consentir input{margin-top:3px;flex:none;width:18px;height:18px}
     .nota.alerta{background:var(--warn-bg-suave);border:1px solid var(--warn-bdr);
                  color:var(--warn-ink);border-radius:var(--r);padding:10px 12px}
   </style>
@@ -175,6 +178,56 @@ de iPhone hace zoom al entrar en el campo y descoloca la pantalla.
       <p class="nota" id="push-cuantos">
         {% blocktrans count n=push_dispositivos %}You have {{ n }} device with notifications on.{% plural %}You have {{ n }} devices with notifications on.{% endblocktrans %}
       </p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if sms_cliente %}
+  {% comment %}
+  Los SMS de su empresa: el celular y la autorizacion. Es el consentimiento
+  que piden Twilio y los operadores, con su texto a la vista; lo que se acepta
+  queda guardado tal cual (`ConsentimientoSms`). En Mexico no se puede
+  contestar STOP, asi que la baja esta aqui, y una vez dada solo este cliente
+  la deshace. Ver `warehouse/sms.py`.
+  {% endcomment %}
+  <div class="tarjeta" id="sms">
+    <h2>{% trans "SMS notices" %}</h2>
+    <p class="pie">
+      {% blocktrans with empresa=tenant.name %}{{ empresa }} can send a text message to your mobile when it registers one of your operations. Only with your authorization.{% endblocktrans %}
+    </p>
+    {% if sms_cliente.sms_autorizado %}
+      <div class="nota" style="margin-top:0;margin-bottom:14px">
+        {% blocktrans with numero=sms_phone_bonito cuando=sms_cliente.sms_consent_at|date:"d M Y" %}Authorized on {{ numero }} since {{ cuando }}.{% endblocktrans %}
+        {% if not sms_cliente.notify_sms %}{% trans "The warehouse has not turned SMS on for your company yet; your authorization is saved for when it does." %}{% endif %}
+      </div>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="sms">
+        <input type="hidden" name="sms_off" value="1">
+        <button type="submit" class="secundario">{% trans "Stop receiving SMS" %}</button>
+      </form>
+    {% else %}
+      {% if sms_cliente.sms_baja_del_cliente %}
+      <div class="nota" style="margin-top:0;margin-bottom:14px">
+        {% trans "SMS notices are off. The warehouse cannot turn them back on; only you can, here." %}
+      </div>
+      {% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="sms">
+        <div class="campo">
+          <label for="sms_phone">{% trans "Mobile" %}</label>
+          <input id="sms_phone" name="sms_phone" type="tel" autocomplete="tel"
+                 value="{{ sms_phone_bonito }}" placeholder="+52 55 1234 5678" required>
+        </div>
+        <div class="campo">
+          <label class="consentir">
+            <input type="checkbox" name="sms_consent" required>
+            <span>{{ sms_texto }}</span>
+          </label>
+        </div>
+        <button type="submit">{% trans "Authorize SMS" %}</button>
+      </form>
     {% endif %}
   </div>
   {% endif %}

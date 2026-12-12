@@ -25,6 +25,7 @@ el viejo `#modal` -- y repinta la tabla de su categoria: los clientes viven en
           background:var(--bg-sutil);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
 .ced-cliente .ced-op{display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;margin-bottom:5px}
 .ced-cliente input[type=number]{width:70px;padding:4px 6px;border:1px solid var(--bdr);border-radius:6px;font-size:12px}
+.ced-sms-fila{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px 14px;align-items:start}
 .ced-pie{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
 .ced-pie button{padding:8px 22px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit}
 .ced-guardar{background:var(--accent);color:var(--on-accent);border:none}
@@ -32,6 +33,7 @@ el viejo `#modal` -- y repinta la tabla de su categoria: los clientes viven en
 @media (max-width:760px){
   .ced-rejilla{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ced-cliente{grid-template-columns:1fr}
+  .ced-sms-fila{grid-template-columns:1fr}
 }
 @media (max-width:440px){
   .ced-rejilla{grid-template-columns:1fr}
@@ -50,6 +52,8 @@ el viejo `#modal` -- y repinta la tabla de su categoria: los clientes viven en
         var viejo = document.getElementById('modal'); if (viejo) viejo.classList.remove('on');
       ">
   {% csrf_token %}
+  {# Aqui sale el error de un dato mal escrito, sin cerrar el modal. #}
+  <div id="ced-error"></div>
   <div class="ced-rejilla">
     <div>
       <label>{% trans "Category" %}</label>
@@ -94,6 +98,9 @@ el viejo `#modal` -- y repinta la tabla de su categoria: los clientes viven en
       </label>
       <label class="ced-op">
         <input type="checkbox" name="notify_whatsapp" {% if entry.notify_whatsapp %}checked{% endif %}> WhatsApp
+      </label>
+      <label class="ced-op">
+        <input type="checkbox" name="notify_sms" {% if entry.notify_sms %}checked{% endif %}> SMS
       </label>
     </div>
     <div>
@@ -155,6 +162,43 @@ el viejo `#modal` -- y repinta la tabla de su categoria: los clientes viven en
       <span style="font-size:10px;color:var(--faint)">
         {% blocktrans with plazo=entry.tenant.alert_days_default|default:7 %}Blank = use the company default ({{ plazo }} days).{% endblocktrans %}
       </span>
+    </div>
+    {% comment %}
+    El celular y su consentimiento. Un SMS solo sale con la casilla de arriba,
+    un numero y la autorizacion del cliente para ese numero (`warehouse/sms.py`).
+    Si el cliente los apago desde «Mi cuenta», aqui no se pueden volver a
+    prender: la casilla queda bloqueada y solo el cliente la deshace.
+    {% endcomment %}
+    <div class="ced-todo" id="ced-sms">
+      <span class="ced-titulo">{% trans "SMS to the customer" %}</span>
+      <div class="ced-sms-fila">
+        <div class="ced-rejilla" style="grid-template-columns:1fr">
+          <label for="ced-sms-phone">{% trans "Mobile for SMS" %}</label>
+          <input id="ced-sms-phone" type="tel" name="sms_phone" value="{{ sms_phone_bonito }}"
+                 placeholder="+52 55 1234 5678">
+        </div>
+        <div>
+          <label class="ced-op" style="align-items:flex-start">
+            <input type="checkbox" name="sms_consent" style="margin-top:2px"
+                   {% if entry.sms_consent_at %}checked{% endif %}
+                   {% if entry.sms_baja_del_cliente and not entry.sms_consent_at %}disabled{% endif %}>
+            <span>{% trans "The customer authorized receiving operation notices by SMS on this number." %}</span>
+          </label>
+          <span style="font-size:10px;color:var(--faint)">
+            {% if entry.sms_consent_at %}
+              {% if entry.sms_consent_via == 'CUENTA' %}
+                {% blocktrans with quien=entry.sms_consent_by.username|default:'—' cuando=entry.sms_consent_at|date:"d M Y H:i" %}Authorized by {{ quien }} in My account on {{ cuando }}.{% endblocktrans %}
+              {% else %}
+                {% blocktrans with quien=entry.sms_consent_by.username|default:'—' cuando=entry.sms_consent_at|date:"d M Y H:i" %}Marked by {{ quien }} in this card on {{ cuando }}.{% endblocktrans %}
+              {% endif %}
+            {% elif entry.sms_baja_del_cliente %}
+              {% trans "The customer turned SMS off in My account; only the customer can turn them back on." %}
+            {% else %}
+              {% trans "Mark it only if the customer authorized it. Changing the number removes the authorization." %}
+            {% endif %}
+          </span>
+        </div>
+      </div>
     </div>
   </div>
   {% endif %}

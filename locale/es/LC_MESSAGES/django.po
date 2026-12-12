@@ -4845,3 +4845,77 @@ msgstr "Las dos llaves VAPID no son pareja: salieron de corridas distintas del c
 
 msgid "The notification keys on the server are wrong, so no notification can be sent:"
 msgstr "Las llaves de los avisos en el servidor están mal, así que no puede salir ningún aviso:"
+
+msgid "Write the mobile number with its country code: +52 for Mexico or +1 for the United States."
+msgstr "Escribe el celular con su código de país: +52 para México o +1 para Estados Unidos."
+
+msgid "The number must have 10 digits after the country code."
+msgstr "El número debe tener 10 dígitos después del código de país."
+
+msgid "Only Mexican (+52) and US (+1) mobile numbers can receive SMS."
+msgstr "Solo los celulares de México (+52) y Estados Unidos (+1) pueden recibir SMS."
+
+#, python-format
+msgid "I authorize %(empresa)s to send operation notices by SMS to this mobile number, through the RDL360 platform. Message frequency varies. Message and data rates may apply. I can turn them off at any time in My account (or by replying STOP to messages from US numbers). Privacy notice: https://rdl360.com/privacidad"
+msgstr "Autorizo a %(empresa)s a enviarme avisos de mis operaciones por SMS a este celular, a través de la plataforma RDL360. La frecuencia de los mensajes varía. Pueden aplicar cargos por mensajes y datos. Puedo desactivarlos en cualquier momento en Mi cuenta (o respondiendo STOP a los mensajes de números de EE. UU.). Aviso de privacidad: https://rdl360.com/privacidad"
+
+msgid "Write the mobile number first."
+msgstr "Primero escribe el celular."
+
+msgid "The customer turned SMS off in My account; only the customer can turn them back on."
+msgstr "El cliente apagó los SMS desde Mi cuenta; solo el cliente puede volver a activarlos."
+
+msgid "Number changed"
+msgstr "Cambió el número"
+
+msgid "Done: SMS notices are authorized on this number."
+msgstr "Listo: los avisos por SMS quedaron autorizados en este número."
+
+msgid "Done: SMS notices are off. Nobody but you can turn them back on."
+msgstr "Listo: los avisos por SMS quedaron apagados. Nadie más que tú puede volver a activarlos."
+
+msgid "SMS to the customer"
+msgstr "SMS al cliente"
+
+msgid "Mobile for SMS"
+msgstr "Celular para SMS"
+
+msgid "The customer authorized receiving operation notices by SMS on this number."
+msgstr "El cliente autorizó recibir avisos de sus operaciones por SMS en este número."
+
+#, python-format
+msgid "Authorized by %(quien)s in My account on %(cuando)s."
+msgstr "Lo autorizó %(quien)s desde Mi cuenta el %(cuando)s."
+
+#, python-format
+msgid "Marked by %(quien)s in this card on %(cuando)s."
+msgstr "Lo marcó %(quien)s en esta ficha el %(cuando)s."
+
+msgid "Mark it only if the customer authorized it. Changing the number removes the authorization."
+msgstr "Márcala solo si el cliente lo autorizó. Al cambiar el número se pierde la autorización."
+
+msgid "SMS notices"
+msgstr "Avisos por SMS"
+
+#, python-format
+msgid "%(empresa)s can send a text message to your mobile when it registers one of your operations. Only with your authorization."
+msgstr "%(empresa)s puede mandarte un mensaje de texto al celular cuando registre una de tus operaciones. Solo con tu autorización."
+
+#, python-format
+msgid "Authorized on %(numero)s since %(cuando)s."
+msgstr "Autorizado en el %(numero)s desde el %(cuando)s."
+
+msgid "The warehouse has not turned SMS on for your company yet; your authorization is saved for when it does."
+msgstr "La bodega todavía no activa los SMS para tu empresa; tu autorización queda guardada para cuando lo haga."
+
+msgid "Stop receiving SMS"
+msgstr "Dejar de recibir SMS"
+
+msgid "SMS notices are off. The warehouse cannot turn them back on; only you can, here."
+msgstr "Los avisos por SMS están apagados. La bodega no puede volver a activarlos; solo tú, aquí."
+
+msgid "Mobile"
+msgstr "Celular"
+
+msgid "Authorize SMS"
+msgstr "Autorizar SMS"

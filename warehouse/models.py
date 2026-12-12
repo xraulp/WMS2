@@ -182,6 +182,27 @@ class Catalog(models.Model):
     push_cliente_on_create = models.BooleanField(default=False,
                             verbose_name='Push al cliente: operacion registrada')
 
+    # ── SMS al cliente ───────────────────────────────────────────────────────
+    # Un SMS solo sale con tres cosas: el canal prendido por la empresa
+    # (`notify_sms`), un celular y el consentimiento del cliente para ESE
+    # numero. El consentimiento es por numero: si el numero cambia, se pierde.
+    # Lo puede dar el operador desde la ficha (el cliente lo autorizo por
+    # escrito o de palabra) o el propio usuario del cliente desde «Mi cuenta».
+    # En Mexico el remitente alfanumerico no admite respuestas, asi que no hay
+    # STOP: la baja se hace en «Mi cuenta», y si la dio el cliente, solo el
+    # cliente la deshace (`sms_baja_del_cliente`). El historial completo, con
+    # el texto que se acepto, va en `ConsentimientoSms`. Ver `warehouse/sms.py`.
+    sms_phone           = models.CharField(max_length=20, blank=True, default='',
+                            verbose_name='Celular para SMS',
+                            help_text='+52 55 1234 5678 / +1 555 123 4567')
+    notify_sms          = models.BooleanField(default=False,
+                            verbose_name='Notificar por SMS')
+    sms_consent_at      = models.DateTimeField(null=True, blank=True)
+    sms_consent_by      = models.ForeignKey(User, null=True, blank=True,
+                            on_delete=models.SET_NULL, related_name='+')
+    sms_consent_via     = models.CharField(max_length=10, blank=True, default='')
+    sms_baja_del_cliente = models.BooleanField(default=False)
+
     # Los dias que la mercancia de este cliente puede estar en bodega antes de
     # que la pantalla avise. Vacio significa "lo que diga la empresa": asi el
     # plazo general se puede cambiar en un sitio sin repasar cliente por cliente.
@@ -219,6 +240,8 @@ class Catalog(models.Model):
         channel_ok = {
             'EMAIL':    self.notify_email,
             'WHATSAPP': self.notify_whatsapp,
+            # Ademas del canal, el SMS pide numero y consentimiento vigente.
+            'SMS':      self.notify_sms and self.sms_autorizado,
         }.get(channel, False)
         event_ok = {
             'OPERATION_CREATED': self.notify_on_create,
@@ -226,6 +249,11 @@ class Catalog(models.Model):
             'DOCUMENTS_ADDED':   self.notify_on_documents,
         }.get(event, False)
         return bool(channel_ok and event_ok)
+
+    @property
+    def sms_autorizado(self):
+        """Hay celular y el cliente autorizo los SMS en ese numero."""
+        return bool(self.sms_phone and self.sms_consent_at)
 
     def __str__(self):
         return f"{self.get_category_display()} - {self.name}"
@@ -1778,6 +1806,7 @@ class NotificationLog(models.Model):
         # El aviso que suena en el telefono de los operadores. Un renglon por
         # evento, con los usuarios a los que les llego en `recipient`.
         ('PUSH',     'Push'),
+        ('SMS',      'SMS'),
     ]
     # Las etiquetas se escriben en ingles y el espanol es su traduccion, como el
     # resto: esta bitacora se lee en la pantalla de plataforma, que tiene su
@@ -4889,3 +4918,40 @@ class PushSubscription(models.Model):
 
     def __str__(self):
         return f'{self.user} · {self.user_agent[:40]}'
+
+
+class ConsentimientoSms(models.Model):
+    """
+    Cada vez que alguien autorizo o retiro los SMS de un cliente.
+
+    Es la prueba del consentimiento: quien, cuando, desde donde, para que
+    numero y con que texto a la vista. Twilio y los operadores de telefonia la
+    piden, y en una queja es lo unico que demuestra que el cliente dijo que si.
+    No se borra al cambiar el numero ni al dar de baja: se agrega un renglon.
+    """
+    ALTA, BAJA = 'ALTA', 'BAJA'
+    ACCIONES = [(ALTA, 'Autorizo'), (BAJA, 'Retiro')]
+    # Desde la ficha lo marca un operador; desde «Mi cuenta», el propio cliente.
+    FICHA, CUENTA = 'FICHA', 'CUENTA'
+    VIAS = [(FICHA, 'Ficha del cliente'), (CUENTA, 'Mi cuenta')]
+
+    tenant     = models.ForeignKey('Tenant', on_delete=models.CASCADE, null=True,
+                                   blank=True, related_name='+')
+    customer   = models.ForeignKey(Catalog, on_delete=models.CASCADE,
+                                   related_name='consentimientos_sms')
+    phone      = models.CharField(max_length=20)
+    accion     = models.CharField(max_length=4, choices=ACCIONES)
+    via        = models.CharField(max_length=10, choices=VIAS)
+    user       = models.ForeignKey(User, null=True, blank=True,
+                                   on_delete=models.SET_NULL, related_name='+')
+    ip         = models.GenericIPAddressField(null=True, blank=True)
+    texto      = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Consentimiento de SMS'
+        verbose_name_plural = 'Consentimientos de SMS'
+
+    def __str__(self):
+        return f'{self.customer.name} · {self.phone} · {self.accion}'

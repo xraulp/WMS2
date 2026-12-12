@@ -22,7 +22,7 @@ from django.urls import reverse
 from django.utils.text import slugify
 import os, json, zipfile, re, logging
 
-from .models import (WarehouseOperation, PedidoDeEntrada, Camion, Catalog, OperationDocument, UserProfile,
+from .models import (WarehouseOperation, PedidoDeEntrada, Camion, Catalog, OperationDocument, UserProfile, ConsentimientoSms,
                      ROLE_CHOICES,
                      DeletionLog, DocumentSequence, Tenant, Subscription,
                      NotificationLog, PlatformUser, PLATFORM_ROLE_CHOICES,
@@ -40,7 +40,7 @@ from .utils import (generate_pdf_report, generate_label_pdf, generar_pdf_factura
 from .almacen import url_firmada
 from .cuenta import revisar_el_correo
 from .context_processors import es_telefono
-from . import notifications, pedimentos, impuestos, bultos, papeles, entrega
+from . import notifications, pedimentos, impuestos, bultos, papeles, entrega, sms
 from .periodo import acotar_operaciones, acotar_cruces
 
 logger = logging.getLogger(__name__)
@@ -2510,6 +2510,18 @@ def catalog_edit(request, pk):
             entry.push_on_message     = p.get('push_on_message') == 'on'
             entry.push_on_create      = p.get('push_on_create') == 'on'
             entry.push_cliente_on_create = p.get('push_cliente_on_create') == 'on'
+            entry.notify_sms          = p.get('notify_sms') == 'on'
+            # El celular y su consentimiento. Un numero mal escrito no cierra
+            # el modal: el error sale dentro del formulario y no se guarda
+            # nada, para que no se pierda lo demas que se tecleo.
+            problema = sms.aplicar(entry, p.get('sms_phone', ''),
+                                   p.get('sms_consent') == 'on', request.user,
+                                   ConsentimientoSms.FICHA, sms.ip_de(request))
+            if problema:
+                respuesta = HttpResponse(msg_error(problema), status=422)
+                respuesta['HX-Retarget'] = '#ced-error'
+                respuesta['HX-Reswap'] = 'innerHTML'
+                return respuesta
             # El plazo de permanencia. Vacio significa "el de la empresa", asi
             # que se guarda NULL y no un cero: un cero avisaria de todo desde el
             # primer dia.
@@ -2537,7 +2549,8 @@ def catalog_edit(request, pk):
         if cambio_el_plazo:
             respuesta['HX-Trigger'] = 'alertas-cambiadas'
         return respuesta
-    return render(request, 'warehouse/partials/catalog_edit_form.html', {'entry': entry})
+    return render(request, 'warehouse/partials/catalog_edit_form.html', {
+        'entry': entry, 'sms_phone_bonito': sms.bonito(entry.sms_phone or '')})
 
 
 @login_required
