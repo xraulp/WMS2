@@ -1885,6 +1885,14 @@ class NotificationLog(models.Model):
     provider_id = models.CharField(max_length=100, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    # Lo que costo el mensaje, segun Twilio. Twilio no da el precio al aceptar
+    # el mensaje sino minutos despues, cuando el operador de telefonia lo
+    # cobra; lo trae `costos_twilio.completar_costos`. Vacio = todavia no se
+    # sabe, o es un canal que no se paga por mensaje (correo, push).
+    costo      = models.DecimalField(max_digits=10, decimal_places=5, null=True, blank=True)
+    moneda     = models.CharField(max_length=3, blank=True, default='')
+    segmentos  = models.PositiveSmallIntegerField(null=True, blank=True)
+
     class Meta:
         verbose_name = "Notificación"
         verbose_name_plural = "Notificaciones"

@@ -511,6 +511,12 @@ def _deliver_email(operation, customer, event, recipients, subject, html_body,
     return True, None
 
 
+def sid_de(mensaje):
+    """El SID que Twilio le dio al mensaje, o '' si no vino uno."""
+    sid = getattr(mensaje, 'sid', '')
+    return sid if isinstance(sid, str) else ''
+
+
 def _deliver_whatsapp(operation, customer, event, number, body, triggered_by=None):
     """Manda el WhatsApp y registra el resultado. Devuelve (enviado, error)."""
     if not number:
@@ -531,7 +537,7 @@ def _deliver_whatsapp(operation, customer, event, number, body, triggered_by=Non
 
     try:
         from twilio.rest import Client
-        Client(sid, token).messages.create(
+        mensaje = Client(sid, token).messages.create(
             body=body, from_=from_, to=f'whatsapp:{number}')
     except Exception as e:
         log_notification(operation, customer, WHATSAPP, event, FAILED,
@@ -542,8 +548,10 @@ def _deliver_whatsapp(operation, customer, event, number, body, triggered_by=Non
                        getattr(operation, 'custom_id', '—'), e)
         return False, str(e)
 
+    # El SID de Twilio es con lo que despues se pregunta cuanto costo.
     log_notification(operation, customer, WHATSAPP, event, SENT,
-                     recipient=number, triggered_by=triggered_by)
+                     recipient=number, triggered_by=triggered_by,
+                     provider_id=sid_de(mensaje))
     return True, None
 
 

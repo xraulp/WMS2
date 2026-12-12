@@ -4919,3 +4919,46 @@ msgstr "Celular"
 
 msgid "Authorize SMS"
 msgstr "Autorizar SMS"
+
+msgid "Twilio is not configured, so there are no prices to fetch."
+msgstr "Twilio no está configurado, así que no hay precios que traer."
+
+#, python-format
+msgid "Prices fetched: %(con)s. Still without price: %(sin)s. Errors: %(err)s."
+msgstr "Precios traídos: %(con)s. Todavía sin precio: %(sin)s. Errores: %(err)s."
+
+msgid "Usage"
+msgstr "Consumo"
+
+msgid "WhatsApp and SMS sent by each company in the month, and what Twilio charged for them. Twilio bills the platform; this is how much belongs to each company. Prices arrive minutes after sending: “no price yet” is normal for recent messages."
+msgstr "Los WhatsApp y SMS que mandó cada empresa en el mes, y lo que cobró Twilio por ellos. Twilio le factura a la plataforma; esto es lo que le corresponde a cada empresa. El precio llega unos minutos después del envío: “sin precio aún” es normal en los mensajes recientes."
+
+msgid "For WhatsApp, Meta's template fees are billed separately by Twilio: the Twilio invoice is the final word."
+msgstr "En WhatsApp, Twilio cobra aparte las tarifas de plantilla de Meta: la factura de Twilio es la que manda."
+
+msgid "Month"
+msgstr "Mes"
+
+msgid "Fetch prices from Twilio"
+msgstr "Traer precios de Twilio"
+
+msgid "Twilio is not configured yet."
+msgstr "Twilio todavía no está configurado."
+
+msgid "SMS segments"
+msgstr "Segmentos de SMS"
+
+msgid "Cost (USD)"
+msgstr "Costo (USD)"
+
+msgid "No price yet"
+msgstr "Sin precio aún"
+
+msgid "No WhatsApp or SMS sent in this month."
+msgstr "No se mandó ningún WhatsApp ni SMS en este mes."
+
+#, python-format
+msgid "%(n)s message"
+msgid_plural "%(n)s messages"
+msgstr[0] "%(n)s mensaje"
+msgstr[1] "%(n)s mensajes"

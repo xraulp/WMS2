@@ -26,6 +26,10 @@ nombrar a sus administradores.
           hx-get="{% url 'platform_invoices' %}" hx-target="#platform-content" hx-swap="innerHTML">
     {% trans "Billing" %}
   </button>
+  <button class="btn btn-sm {% if activa == 'consumo' %}btn-p{% else %}btn-g{% endif %}"
+          hx-get="{% url 'platform_consumo' %}" hx-target="#platform-content" hx-swap="innerHTML">
+    {% trans "Usage" %}
+  </button>
   {% if platform_role == 'admin' %}
   <button class="btn btn-sm {% if activa == 'users' %}btn-p{% else %}btn-g{% endif %}"
           hx-get="{% url 'platform_users' %}" hx-target="#platform-content" hx-swap="innerHTML">

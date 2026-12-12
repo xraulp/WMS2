@@ -3929,6 +3929,45 @@ def platform_notifications(request):
 
 
 @login_required
+def platform_consumo(request):
+    """
+    Cuanto gasta cada empresa en WhatsApp y SMS, mes por mes.
+
+    La cuenta de Twilio es de la plataforma: Twilio le cobra todo a ella, y
+    con esta pantalla se ve cuanto corresponde a cada empresa antes de decidir
+    como cobrarselo. Los dos niveles la ven; el boton solo trae de Twilio los
+    precios que faltan, no cambia nada mas. Ver `costos_twilio.py`.
+    """
+    from . import costos_twilio
+    negado = _sin_permiso_de_plataforma(request.user)
+    if negado:
+        return negado
+
+    msg = ''
+    if request.method == 'POST':
+        con, sin, errores = costos_twilio.completar_costos()
+        if errores == ['twilio_not_configured']:
+            msg = _('Twilio is not configured, so there are no prices to fetch.')
+        else:
+            msg = _('Prices fetched: %(con)s. Still without price: %(sin)s. '
+                    'Errors: %(err)s.') % {'con': con, 'sin': sin, 'err': len(errores)}
+
+    hoy = timezone.localdate()
+    mes = (request.GET.get('mes') or request.POST.get('mes') or '').strip()         or f'{hoy.year:04d}-{hoy.month:02d}'
+    rango = costos_twilio.mes_de(mes)
+    if rango is None:
+        mes = f'{hoy.year:04d}-{hoy.month:02d}'
+        rango = costos_twilio.mes_de(mes)
+    filas, total = costos_twilio.consumo(*rango)
+
+    return render(request, 'warehouse/partials/platform_consumo.html', {
+        'filas': filas, 'total': total, 'mes': mes, 'msg': msg,
+        'twilio_configurado': costos_twilio.configurado(),
+        'platform_role': platform_role(request.user),
+    })
+
+
+@login_required
 def platform_invoices(request):
     """
     Facturacion de la plataforma: quien pago, quien debe y quien va tarde.

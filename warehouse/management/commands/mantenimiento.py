@@ -1,11 +1,13 @@
 """La limpieza periodica: lo que caduca solo y nadie va a volver a buscar.
 
-Es lo que corre el Cron Job de Render una vez por semana. Junta tres cosas:
+Es lo que corre el Cron Job de Render una vez por semana. Junta cuatro cosas:
 
 * **La papelera.** Los archivos que llevan mas de 90 dias en ella se destruyen
   (es `purgar_papelera`, que sigue existiendo por si se quiere correr a mano).
 * **Las sesiones vencidas.** Django no las borra solo; `clearsessions` las
   quita de `django_session`.
+* **Los costos de Twilio.** No es limpieza: trae el precio de los WhatsApp y
+  SMS que aun no lo tienen (`completar_costos_twilio`).
 * **La bitacora de avisos vieja.** Los renglones de `NotificationLog` con mas
   de un año. Sirven para contestar "¿le llego el correo?", y esa pregunta nadie
   la hace un año despues. Las facturas enviadas se quedan: son la constancia de
@@ -70,6 +72,19 @@ class Command(BaseCommand):
         else:
             self.stdout.write(f'{cuantos} renglon(es) con mas de '
                               f'{options["dias_bitacora"]} dias se borrarian con --confirmar.')
+
+        # No es limpieza, pero corre en el mismo cron semanal: traer de Twilio
+        # el precio de los mensajes que aun no lo tienen, para que la pantalla
+        # de consumo cuadre aunque nadie pulse su boton.
+        self.stdout.write(self.style.MIGRATE_HEADING('Costos de Twilio'))
+        if confirmar:
+            # Que Twilio no conteste no es motivo para que el cron falle.
+            try:
+                call_command('completar_costos_twilio', stdout=self.stdout)
+            except Exception as e:
+                self.stdout.write(self.style.WARNING(f'No se pudieron traer: {e}'))
+        else:
+            self.stdout.write('Se traerian con --confirmar.')
 
         if not confirmar:
             self.stdout.write(self.style.WARNING(

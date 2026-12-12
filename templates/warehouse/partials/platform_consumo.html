@@ -1,0 +1,76 @@
+{% load i18n %}
+{% include 'warehouse/partials/platform_nav.html' with activa='consumo' %}
+{% comment %}
+El consumo de WhatsApp y SMS por empresa, en el mes elegido. La cuenta de
+Twilio es de la plataforma; esto dice cuanto le toca a cada empresa. Los
+precios los trae `costos_twilio.completar_costos`, con el boton o con el cron
+semanal. Ver `views.platform_consumo`.
+{% endcomment %}
+
+<p style="font-size:11px;color:var(--faint);margin:-4px 0 12px">
+  {% blocktrans %}WhatsApp and SMS sent by each company in the month, and what Twilio charged for them. Twilio bills the platform; this is how much belongs to each company. Prices arrive minutes after sending: “no price yet” is normal for recent messages.{% endblocktrans %}
+  {% blocktrans %}For WhatsApp, Meta's template fees are billed separately by Twilio: the Twilio invoice is the final word.{% endblocktrans %}
+</p>
+
+{% if msg %}<div class="msg-success" style="margin-bottom:10px">{{ msg }}</div>{% endif %}
+
+<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px">
+  <form hx-get="{% url 'platform_consumo' %}" hx-target="#platform-content" hx-swap="innerHTML"
+        style="display:flex;gap:8px;align-items:flex-end">
+    <div style="display:flex;flex-direction:column;gap:3px">
+      <label style="font-size:10px;font-weight:600;text-transform:uppercase;color:var(--soft)">{% trans "Month" %}</label>
+      <input type="month" name="mes" value="{{ mes }}"
+             style="height:28px;padding:4px 8px;border:1px solid var(--bdr);border-radius:6px;font-family:inherit;font-size:12px">
+    </div>
+    <button type="submit" class="btn btn-g btn-sm" style="height:28px">{% trans "Show" %}</button>
+  </form>
+  {% if twilio_configurado %}
+  <form hx-post="{% url 'platform_consumo' %}" hx-target="#platform-content" hx-swap="innerHTML"
+        style="margin-left:auto">
+    {% csrf_token %}
+    <input type="hidden" name="mes" value="{{ mes }}">
+    <button type="submit" class="btn btn-g btn-sm" style="height:28px">{% trans "Fetch prices from Twilio" %}</button>
+  </form>
+  {% else %}
+  <span style="margin-left:auto;font-size:11px;color:var(--faint)">{% trans "Twilio is not configured yet." %}</span>
+  {% endif %}
+</div>
+
+<div style="overflow-x:auto;border:1px solid var(--bdr);border-radius:10px">
+<table style="min-width:760px">
+  <thead>
+    <tr>
+      <th>{% trans "Company" %}</th>
+      <th style="text-align:right">WhatsApp</th>
+      <th style="text-align:right">SMS</th>
+      <th style="text-align:right">{% trans "SMS segments" %}</th>
+      <th style="text-align:right">{% trans "Cost (USD)" %}</th>
+      <th style="text-align:right">{% trans "No price yet" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for f in filas %}
+    <tr style="background:{% cycle 'var(--surface)' 'var(--bg-sutil)' %}">
+      <td style="font-size:12px">{{ f.nombre }}</td>
+      <td class="mono" style="text-align:right;font-size:12px">{{ f.WHATSAPP.mensajes|default:"0" }}</td>
+      <td class="mono" style="text-align:right;font-size:12px">{{ f.SMS.mensajes|default:"0" }}</td>
+      <td class="mono" style="text-align:right;font-size:12px">{{ f.SMS.segmentos|default:"—" }}</td>
+      <td class="mono" style="text-align:right;font-size:12px;font-weight:600">{{ f.costo|floatformat:4 }}</td>
+      <td class="mono" style="text-align:right;font-size:12px;color:var(--soft)">{{ f.sin_costo|default:"—" }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" style="text-align:center;color:var(--faint);padding:20px">{% trans "No WhatsApp or SMS sent in this month." %}</td></tr>
+    {% endfor %}
+  </tbody>
+  {% if filas %}
+  <tfoot>
+    <tr>
+      <td style="font-size:12px;font-weight:600">{% trans "Total" %}</td>
+      <td colspan="3" class="mono" style="text-align:right;font-size:12px">{% blocktrans count n=total.mensajes %}{{ n }} message{% plural %}{{ n }} messages{% endblocktrans %}</td>
+      <td class="mono" style="text-align:right;font-size:12px;font-weight:600">{{ total.costo|floatformat:4 }}</td>
+      <td class="mono" style="text-align:right;font-size:12px;color:var(--soft)">{{ total.sin_costo|default:"—" }}</td>
+    </tr>
+  </tfoot>
+  {% endif %}
+</table>
+</div>
