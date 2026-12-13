@@ -182,6 +182,44 @@ de iPhone hace zoom al entrar en el campo y descoloca la pantalla.
   </div>
   {% endif %}
 
+  {% if telegram_para_mi %}
+  {% comment %}
+  Telegram es de la persona, como el push, y suena con los mismos avisos. La
+  conexion la cierra el bot: «Conectar» abre Telegram con un codigo, la persona
+  pulsa Iniciar y el webhook guarda su chat. Ver `warehouse/telegram.py`.
+  {% endcomment %}
+  <div class="tarjeta" id="telegram">
+    <h2>{% trans "Notifications on Telegram" %}</h2>
+    <p class="pie">
+      {% blocktrans %}The same notices as on this device, in the free Telegram app. Useful if your phone does not show the WMS notifications, or if you prefer to have them in a chat.{% endblocktrans %}
+    </p>
+    {% if telegram_enlace %}
+      <div class="nota" style="margin-top:0;margin-bottom:14px">
+        {% blocktrans with quien=telegram_enlace.nombre|default:"Telegram" cuando=telegram_enlace.conectado_at|date:"d M Y" %}Connected as {{ quien }} since {{ cuando }}.{% endblocktrans %}
+      </div>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="telegram_probar">
+        <button type="submit">{% trans "Send a test message" %}</button>
+      </form>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="telegram_quitar">
+        <button type="submit" class="secundario">{% trans "Disconnect Telegram" %}</button>
+      </form>
+    {% else %}
+      <form method="post" target="_blank">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="telegram_conectar">
+        <button type="submit">{% trans "Connect Telegram" %}</button>
+      </form>
+      <p class="nota">
+        {% blocktrans with bot=telegram_bot %}It opens the bot @{{ bot }} in Telegram: press <b>Start</b> there. Then come back and <a href="?#telegram">reload this page</a>. If you do not have Telegram, install it first from your app store; it is free.{% endblocktrans %}
+      </p>
+    {% endif %}
+  </div>
+  {% endif %}
+
   {% if sms_cliente %}
   {% comment %}
   Los SMS de su empresa: el celular y la autorizacion. Es el consentimiento

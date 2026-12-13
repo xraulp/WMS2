@@ -23,5 +23,9 @@ echo "-----> Compiling translations..."
 # versionados, asi que un fallo aqui no deja la interfaz sin traducir.
 python scripts/compilar_traducciones.py
 
+echo "-----> Registering the Telegram webhook..."
+# Sin TELEGRAM_BOT_TOKEN no hace nada; un fallo no detiene el despliegue.
+python manage.py telegram_webhook || true
+
 echo "-----> Collecting static files..."
 python manage.py collectstatic --noinput

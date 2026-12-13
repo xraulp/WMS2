@@ -252,10 +252,38 @@ def mandar(destinatarios, componer):
     return llego, errores
 
 
+def hay_por_donde():
+    """Si hay push o Telegram: los dos suenan con las mismas casillas de la ficha."""
+    from . import telegram
+    return push_disponible() or telegram.configurado()
+
+
 def _avisar_y_anotar(operation, customer, evento, destinatarios, componer,
                      titulo_para_la_bitacora, triggered_by=None,
                      sin_nadie='no_operators'):
-    """Manda y deja su renglon en la bitacora de avisos, salga o no."""
+    """
+    Manda el push y el Telegram y deja su renglon en la bitacora de avisos.
+    Cada canal por su lado: que uno falle no le quita el aviso al otro.
+    """
+    from . import telegram
+
+    por_telegram = False
+    try:
+        por_telegram = telegram.avisar(operation, customer, evento, destinatarios,
+                                       componer, titulo_para_la_bitacora,
+                                       triggered_by=triggered_by)
+    except Exception:
+        logger.exception('Fallo el aviso por Telegram de %s', titulo_para_la_bitacora)
+    if not push_disponible():
+        return por_telegram
+    return _push_y_anotar(operation, customer, evento, destinatarios, componer,
+                          titulo_para_la_bitacora, triggered_by, sin_nadie) or por_telegram
+
+
+def _push_y_anotar(operation, customer, evento, destinatarios, componer,
+                   titulo_para_la_bitacora, triggered_by=None,
+                   sin_nadie='no_operators'):
+    """Manda el push y deja su renglon en la bitacora de avisos, salga o no."""
     from .notifications import FAILED, SENT, SKIPPED, log_notification
 
     if not destinatarios:
@@ -292,7 +320,7 @@ def avisar_operacion_nueva(operation, triggered_by=None):
                                 resolve_customer)
     from .utils import nombre_corto
 
-    if not push_disponible():
+    if not hay_por_donde():
         return False
     customer = resolve_customer(operation)
     if customer is None or not customer.push_on_create:
@@ -339,7 +367,7 @@ def avisar_al_cliente_operacion(operation, triggered_by=None):
     from .notifications import EVENT_CREATED, nombre_del_tipo, resolve_customer
     from .utils import nombre_corto
 
-    if not push_disponible():
+    if not hay_por_donde():
         return False
     customer = resolve_customer(operation)
     if customer is None or not customer.push_cliente_on_create:
@@ -376,7 +404,7 @@ def avisar_mensaje_del_cliente(conversation, mensaje=None, triggered_by=None):
     from .notifications import EVENT_MESSAGE, resolve_customer
     from .utils import nombre_corto
 
-    if not push_disponible():
+    if not hay_por_donde():
         return False
     operation = conversation.operation
     customer = resolve_customer(operation)

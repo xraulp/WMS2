@@ -129,7 +129,7 @@ el viejo `#modal` -- y repinta la tabla de su categoria: los clientes viven en
         <input type="checkbox" name="push_on_create" {% if entry.push_on_create %}checked{% endif %}> {% trans "When an operation of this customer is registered" %}
       </label>
       <span style="font-size:10px;color:var(--faint)">
-        {% trans "Each operator turns them on in My account, on their phone." %}
+        {% trans "Each operator turns them on in My account: on their phone, on Telegram, or both." %}
       </span>
     </div>
     {% comment %}
@@ -142,7 +142,7 @@ el viejo `#modal` -- y repinta la tabla de su categoria: los clientes viven en
         <input type="checkbox" name="push_cliente_on_create" {% if entry.push_cliente_on_create %}checked{% endif %}> {% trans "When one of its operations is registered" %}
       </label>
       <span style="font-size:10px;color:var(--faint)">
-        {% trans "Each user of the customer turns them on in My account, on their phone." %}
+        {% trans "Each user of the customer turns them on in My account: on their phone, on Telegram, or both." %}
       </span>
     </div>
     {% comment %}

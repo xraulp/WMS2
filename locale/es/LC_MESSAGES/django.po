@@ -4965,3 +4965,67 @@ msgid "%(n)s message"
 msgid_plural "%(n)s messages"
 msgstr[0] "%(n)s mensaje"
 msgstr[1] "%(n)s mensajes"
+
+msgid "Open in the WMS"
+msgstr "Abrir en el WMS"
+
+msgid "Telegram is not connected."
+msgstr "Telegram no está conectado."
+
+msgid "If you can read this, WMS notices reach you on Telegram."
+msgstr "Si puedes leer esto, los avisos del WMS te llegan por Telegram."
+
+#, python-format
+msgid "Done: WMS notices from %(empresa)s for user %(usuario)s will arrive here. To stop them, send /stop or disconnect Telegram in My account."
+msgstr "Listo: aquí te llegarán los avisos del WMS de %(empresa)s para el usuario %(usuario)s. Para dejar de recibirlos, manda /stop o desconecta Telegram en Mi cuenta."
+
+msgid "That link has expired. Open My account in the WMS and press «Connect Telegram» again."
+msgstr "Ese enlace ya venció. Abre Mi cuenta en el WMS y pulsa «Conectar Telegram» otra vez."
+
+msgid "Done: you will not receive WMS notices here anymore."
+msgstr "Listo: ya no recibirás avisos del WMS aquí."
+
+msgid "This chat was not receiving WMS notices."
+msgstr "Este chat no estaba recibiendo avisos del WMS."
+
+msgid "This bot only sends WMS notices. To receive them, open My account in the WMS and press «Connect Telegram»."
+msgstr "Este bot solo manda los avisos del WMS. Para recibirlos, abre Mi cuenta en el WMS y pulsa «Conectar Telegram»."
+
+msgid "Telegram disconnected. WMS notices will not reach you there anymore."
+msgstr "Telegram desconectado. Los avisos del WMS ya no te llegarán ahí."
+
+#, python-format
+msgid "The test message did not go out: %(error)s"
+msgstr "El mensaje de prueba no salió: %(error)s"
+
+msgid "Test message sent. Check Telegram."
+msgstr "Mensaje de prueba enviado. Revisa Telegram."
+
+msgid "Notifications on Telegram"
+msgstr "Avisos por Telegram"
+
+msgid "The same notices as on this device, in the free Telegram app. Useful if your phone does not show the WMS notifications, or if you prefer to have them in a chat."
+msgstr "Los mismos avisos que en este dispositivo, en la app gratuita de Telegram. Sirve si tu teléfono no muestra los avisos del WMS o si prefieres tenerlos en un chat."
+
+#, python-format
+msgid "Connected as %(quien)s since %(cuando)s."
+msgstr "Conectado como %(quien)s desde el %(cuando)s."
+
+msgid "Send a test message"
+msgstr "Mandar un mensaje de prueba"
+
+msgid "Disconnect Telegram"
+msgstr "Desconectar Telegram"
+
+msgid "Connect Telegram"
+msgstr "Conectar Telegram"
+
+#, python-format
+msgid "It opens the bot @%(bot)s in Telegram: press <b>Start</b> there. Then come back and <a href=\"?#telegram\">reload this page</a>. If you do not have Telegram, install it first from your app store; it is free."
+msgstr "Se abre el bot @%(bot)s en Telegram: ahí pulsa <b>Iniciar</b>. Después regresa y <a href=\"?#telegram\">recarga esta página</a>. Si no tienes Telegram, instálalo primero desde la tienda de apps; es gratis."
+
+msgid "Each operator turns them on in My account: on their phone, on Telegram, or both."
+msgstr "Cada operador los activa en Mi cuenta: en su teléfono, por Telegram o en los dos."
+
+msgid "Each user of the customer turns them on in My account: on their phone, on Telegram, or both."
+msgstr "Cada usuario del cliente los activa en Mi cuenta: en su teléfono, por Telegram o en los dos."

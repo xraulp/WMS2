@@ -1807,6 +1807,7 @@ class NotificationLog(models.Model):
         # evento, con los usuarios a los que les llego en `recipient`.
         ('PUSH',     'Push'),
         ('SMS',      'SMS'),
+        ('TELEGRAM', 'Telegram'),
     ]
     # Las etiquetas se escriben en ingles y el espanol es su traduccion, como el
     # resto: esta bitacora se lee en la pantalla de plataforma, que tiene su
@@ -4963,3 +4964,26 @@ class ConsentimientoSms(models.Model):
 
     def __str__(self):
         return f'{self.customer.name} · {self.phone} · {self.accion}'
+
+
+class EnlaceTelegram(models.Model):
+    """
+    La conexion de una persona con el bot de Telegram (`warehouse/telegram.py`).
+
+    Nace al pulsar «Conectar Telegram» en Mi cuenta, con un `codigo` que viaja
+    en el enlace al bot. Cuando la persona pulsa *Iniciar*, Telegram devuelve
+    ese codigo con su chat, y desde ahi `chat_id` dice a donde escribirle. Sin
+    `chat_id` todavia no esta conectada.
+    """
+    user         = models.OneToOneField(User, on_delete=models.CASCADE, related_name='telegram')
+    codigo       = models.CharField(max_length=40, unique=True, null=True, blank=True)
+    chat_id      = models.BigIntegerField(null=True, blank=True, db_index=True)
+    # Como se llama en Telegram (@usuario o su nombre), para que vea en Mi
+    # cuenta con que cuenta quedo conectado.
+    nombre       = models.CharField(max_length=100, blank=True)
+    created_at   = models.DateTimeField(auto_now_add=True)
+    conectado_at = models.DateTimeField(null=True, blank=True)
+    last_ok_at   = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f'{self.user} -> {self.chat_id or "sin conectar"}'

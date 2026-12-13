@@ -38,7 +38,7 @@ from django.template import loader
 from django.urls import reverse_lazy
 from django.utils.translation import gettext as _
 
-from . import avisos_push, sms, vistas_push
+from . import avisos_push, sms, telegram, vistas_push
 from .context_processors import es_telefono
 from .models import ConsentimientoSms, PlatformUser, UserProfile
 
@@ -202,6 +202,24 @@ def mi_cuenta(request):
                 cliente.save()
                 msg = _('Done: SMS notices are off. Nobody but you can turn them back on.')
 
+        elif accion and accion.startswith('telegram_') and vistas_push.puede_recibir_push(perfil)                 and telegram.configurado():
+            # Telegram es de la persona, como el push: cada quien conecta el
+            # suyo. Conectar lleva al bot con un codigo nuevo; la conexion la
+            # cierra el webhook cuando la persona pulsa *Iniciar*.
+            seccion = 'telegram'
+            if accion == 'telegram_conectar':
+                return redirect(telegram.url_para_conectar(usuario))
+            if accion == 'telegram_quitar':
+                telegram.desconectar(usuario)
+                msg = _('Telegram disconnected. WMS notices will not reach you there anymore.')
+            elif accion == 'telegram_probar':
+                error = telegram.mandar_prueba(usuario)
+                if error:
+                    msg, msg_error = _('The test message did not go out: %(error)s') % {
+                        'error': error}, True
+                else:
+                    msg = _('Test message sent. Check Telegram.')
+
     cliente_sms = cliente_con_sms(perfil)
     return render(request, 'warehouse/cuenta.html', {
         'perfil': perfil,
@@ -224,6 +242,11 @@ def mi_cuenta(request):
         'push_problema': (avisos_push.problema_con_las_llaves()
                           if avisos_push.push_disponible() else ''),
         'push_dispositivos': usuario.push_subscriptions.count(),
+        # Telegram, para los mismos que el push, si la plataforma tiene bot.
+        'telegram_para_mi': (vistas_push.puede_recibir_push(perfil)
+                             and telegram.configurado()),
+        'telegram_enlace': telegram.enlace_de(usuario),
+        'telegram_bot': telegram.nombre_del_bot(),
         'sms_cliente': cliente_sms,
         # Con un error se devuelve lo que se tecleo, para corregirlo.
         'sms_phone_bonito': (sms_escrito if sms_escrito is not None

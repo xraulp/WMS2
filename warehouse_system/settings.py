@@ -365,6 +365,12 @@ VAPID_PUBLIC_KEY = os.getenv('VAPID_PUBLIC_KEY', '').strip()
 VAPID_PRIVATE_KEY = os.getenv('VAPID_PRIVATE_KEY', '').strip()
 VAPID_SUBJECT = os.getenv('VAPID_SUBJECT', '').strip()
 
+# Avisos por Telegram (`warehouse/telegram.py`). Los dos los da @BotFather al
+# crear el bot: el token y el nombre de usuario del bot (sin la @). Sin ellos
+# no hay Telegram y todo lo demas funciona igual.
+TELEGRAM_BOT_TOKEN = os.getenv('TELEGRAM_BOT_TOKEN', '').strip()
+TELEGRAM_BOT_USERNAME = os.getenv('TELEGRAM_BOT_USERNAME', '').strip().lstrip('@')
+
 if not EMAIL_PROVIDER:
     EMAIL_PROVIDER = 'resend' if RESEND_API_KEY else 'smtp'
 

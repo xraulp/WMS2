@@ -648,7 +648,7 @@ def notify_operation_created(operation, triggered_by=None, message_body='',
     # pinta la pantalla de alta es el del correo al cliente, y esperar a los
     # servicios de push de cada telefono solo la dejaria quieta.
     from . import avisos_push
-    if avisos_push.push_disponible():
+    if avisos_push.hay_por_donde():
         en_segundo_plano(avisos_push.avisar_operacion_nueva, operation,
                          triggered_by=triggered_by)
         en_segundo_plano(avisos_push.avisar_al_cliente_operacion, operation,
