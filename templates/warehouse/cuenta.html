@@ -207,6 +207,17 @@ de iPhone hace zoom al entrar en el campo y descoloca la pantalla.
         <input type="hidden" name="action" value="telegram_quitar">
         <button type="submit" class="secundario">{% trans "Disconnect Telegram" %}</button>
       </form>
+    {% elif telegram_pendiente %}
+      <div class="nota alerta" style="margin-top:0;margin-bottom:14px">
+        {% blocktrans with bot=telegram_bot %}Connection started but not finished: Telegram has not sent your code yet. Open the bot @{{ bot }} with the button below and press <b>Start</b>. If the chat opens without that button, copy this message, send it to the bot, and then <a href="?#telegram">reload this page</a>:{% endblocktrans %}
+        <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
+          <code id="tg-comando" style="flex:1;padding:8px 10px;background:var(--surface);border:1px solid var(--bdr);border-radius:6px;font-size:13px;user-select:all;word-break:break-all">/start {{ telegram_pendiente.codigo }}</code>
+          <button type="button" class="secundario" style="width:auto;margin-top:0;padding:8px 12px"
+                  onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('tg-comando').textContent).then(()=>{this.textContent='{% trans "Copied!" %}'})">{% trans "Copy" %}</button>
+        </div>
+      </div>
+      <a href="https://t.me/{{ telegram_bot }}?start={{ telegram_pendiente.codigo }}" target="_blank" rel="noopener"
+         style="display:block;text-align:center;padding:12px;background:var(--accent);color:var(--on-accent);border-radius:var(--r);text-decoration:none;font-size:14px">{% trans "Open the bot" %}</a>
     {% else %}
       <form method="post" target="_blank">
         {% csrf_token %}

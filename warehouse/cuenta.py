@@ -258,6 +258,10 @@ def mi_cuenta(request):
                              and telegram.configurado()),
         'telegram_enlace': telegram.enlace_de(usuario),
         'telegram_bot': telegram.nombre_del_bot(),
+        # Una conexion a medias: su codigo, para mandarlo a mano si Telegram
+        # abrio el chat sin el boton Iniciar (pasa en Telegram Desktop cuando
+        # el chat ya existia) y solo salio un `/start` sin codigo.
+        'telegram_pendiente': telegram.pendiente_de(usuario),
         'sms_cliente': cliente_sms,
         # Con un error se devuelve lo que se tecleo, para corregirlo.
         'sms_phone_bonito': (sms_escrito if sms_escrito is not None

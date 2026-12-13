@@ -5029,3 +5029,16 @@ msgstr "Cada operador los activa en Mi cuenta: en su teléfono, por Telegram o e
 
 msgid "Each user of the customer turns them on in My account: on their phone, on Telegram, or both."
 msgstr "Cada usuario del cliente los activa en Mi cuenta: en su teléfono, por Telegram o en los dos."
+
+#, python-format
+msgid "Connection started but not finished: Telegram has not sent your code yet. Open the bot @%(bot)s with the button below and press <b>Start</b>. If the chat opens without that button, copy this message, send it to the bot, and then <a href=\"?#telegram\">reload this page</a>:"
+msgstr "Conexión empezada pero sin terminar: Telegram todavía no manda tu código. Abre el bot @%(bot)s con el botón de abajo y pulsa <b>Iniciar</b>. Si el chat se abre sin ese botón, copia este mensaje, mándalo al bot y luego <a href=\"?#telegram\">recarga esta página</a>:"
+
+msgid "Open the bot"
+msgstr "Abrir el bot"
+
+msgid "This bot only sends WMS notices. To connect, open My account in the WMS and press «Connect Telegram». If this chat opens without the Start button, copy the message with your code that My account shows and send it here."
+msgstr "Este bot solo manda los avisos del WMS. Para conectarte, abre Mi cuenta en el WMS y pulsa «Conectar Telegram». Si este chat se abre sin el botón Iniciar, copia el mensaje con tu código que aparece en Mi cuenta y mándalo aquí."
+
+msgid "Copied!"
+msgstr "¡Copiado!"

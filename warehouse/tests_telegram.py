@@ -162,6 +162,23 @@ class MiCuentaTests(Base):
             self.assertContains(r, 'telegram_conectar')
 
     @CON_BOT
+    def test_a_medias_muestra_el_mensaje_con_su_codigo(self):
+        EnlaceTelegram.objects.create(user=self.ana, codigo='Cod3_x')
+        self.client.force_login(self.ana)
+        with patch.object(telegram, '_api', return_value=(True, {'url': telegram.url_del_webhook()}, 200)):
+            r = self.client.get('/cuenta/')
+        self.assertContains(r, '/start Cod3_x')
+        self.assertContains(r, 'https://t.me/rdl360_avisos_bot?start=Cod3_x')
+        self.assertNotContains(r, 'telegram_conectar')
+
+    @CON_BOT
+    def test_el_codigo_mandado_a_mano_tambien_conecta(self):
+        EnlaceTelegram.objects.create(user=self.ana, codigo='Cod3_x')
+        with patch.object(telegram, '_api', side_effect=_api_ok):
+            self._webhook('/start Cod3_x')
+        self.assertEqual(EnlaceTelegram.objects.get(user=self.ana).chat_id, 555)
+
+    @CON_BOT
     def test_conectado_se_puede_probar_y_desconectar(self):
         self._conectar(self.ana, 555)
         self.client.force_login(self.ana)

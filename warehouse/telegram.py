@@ -138,6 +138,16 @@ def enlace_de(usuario):
             .filter(user=usuario, chat_id__isnull=False).first())
 
 
+def pendiente_de(usuario):
+    """La conexion que esa persona empezo y aun no termina en Telegram, o None."""
+    return (EnlaceTelegram.objects
+            .filter(user=usuario, chat_id__isnull=True, codigo__isnull=False).first())
+
+
+def url_con_codigo(codigo):
+    return f'https://t.me/{nombre_del_bot()}?start={codigo}'
+
+
 def url_para_conectar(usuario):
     """
     La direccion que abre el bot con un codigo nuevo de esa persona. Cada vez
@@ -147,7 +157,7 @@ def url_para_conectar(usuario):
     enlace, _creado = EnlaceTelegram.objects.get_or_create(user=usuario)
     enlace.codigo = secrets.token_urlsafe(18)
     enlace.save(update_fields=['codigo'])
-    return f'https://t.me/{nombre_del_bot()}?start={enlace.codigo}'
+    return url_con_codigo(enlace.codigo)
 
 
 def desconectar(usuario):
@@ -309,8 +319,10 @@ def atender(update):
         return
 
     with en_idioma(sugerido):
-        _contestar(chat_id, _('This bot only sends WMS notices. To receive them, open My '
-                              'account in the WMS and press «Connect Telegram».'))
+        _contestar(chat_id, _('This bot only sends WMS notices. To connect, open My account '
+                              'in the WMS and press «Connect Telegram». If this chat opens '
+                              'without the Start button, copy the message with your code '
+                              'that My account shows and send it here.'))
 
 
 @csrf_exempt
