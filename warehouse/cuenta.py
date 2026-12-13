@@ -43,6 +43,11 @@ from .context_processors import es_telefono
 from .models import ConsentimientoSms, PlatformUser, UserProfile
 
 
+def usuario_tiene_telegram_pendiente(usuario):
+    from .models import EnlaceTelegram
+    return EnlaceTelegram.objects.filter(user=usuario, chat_id__isnull=True).exists()
+
+
 def cliente_con_sms(perfil):
     """
     El cliente cuyos SMS puede autorizar o apagar este usuario: el suyo, si es
@@ -219,6 +224,12 @@ def mi_cuenta(request):
                         'error': error}, True
                 else:
                     msg = _('Test message sent. Check Telegram.')
+
+    # Una conexion de Telegram a medias: que el webhook este puesto, para que
+    # el *Iniciar* que ya se pulso llegue y se complete.
+    if (telegram.configurado() and vistas_push.puede_recibir_push(perfil)
+            and usuario_tiene_telegram_pendiente(usuario)):
+        telegram.asegurar_webhook()
 
     cliente_sms = cliente_con_sms(perfil)
     return render(request, 'warehouse/cuenta.html', {

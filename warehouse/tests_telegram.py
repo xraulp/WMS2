@@ -112,6 +112,40 @@ class ConectarTests(Base):
         self.assertTrue(EnlaceTelegram.objects.exists())
 
 
+@CON_BOT
+class WebhookSoloTests(Base):
+
+    def setUp(self):
+        telegram._webhook_listo = False
+
+    def test_conectar_registra_el_webhook_si_telegram_no_lo_tiene(self):
+        llamadas = []
+
+        def api(metodo, **datos):
+            llamadas.append((metodo, datos))
+            return True, ({'url': ''} if metodo == 'getWebhookInfo' else {}), 200
+        self.client.force_login(self.ana)
+        with patch.object(telegram, '_api', side_effect=api):
+            self.client.post('/cuenta/', {'action': 'telegram_conectar'})
+            self.client.post('/cuenta/', {'action': 'telegram_conectar'})
+        self.assertEqual([m for m, _d in llamadas], ['getWebhookInfo', 'setWebhook'])
+        self.assertFalse(llamadas[1][1]['drop_pending_updates'])
+
+    def test_si_ya_lo_tiene_no_lo_toca(self):
+        def api(metodo, **datos):
+            return True, {'url': telegram.url_del_webhook()}, 200
+        with patch.object(telegram, '_api', side_effect=api) as llamada:
+            telegram.asegurar_webhook()
+        self.assertEqual(llamada.call_count, 1)
+
+    def test_una_conexion_pendiente_lo_revisa_al_abrir_mi_cuenta(self):
+        EnlaceTelegram.objects.create(user=self.ana, codigo='abc')
+        self.client.force_login(self.ana)
+        with patch.object(telegram, '_api', return_value=(True, {'url': ''}, 200)) as api:
+            self.client.get('/cuenta/')
+        self.assertEqual(api.call_args_list[0].args[0], 'getWebhookInfo')
+
+
 class MiCuentaTests(Base):
 
     @SIN_BOT

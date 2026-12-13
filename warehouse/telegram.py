@@ -96,9 +96,38 @@ def _api(metodo, **datos):
 
 
 def poner_webhook():
-    """Le dice a Telegram a donde mandar lo que le escriben al bot."""
+    """
+    Le dice a Telegram a donde mandar lo que le escriben al bot. Sin tirar lo
+    que tenga guardado: un *Iniciar* que se pulso antes de registrar el webhook
+    llega al registrarlo, y esa persona queda conectada sin repetirlo.
+    """
     return _api('setWebhook', url=url_del_webhook(), secret_token=secreto(),
-                allowed_updates=['message'], drop_pending_updates=True)
+                allowed_updates=['message'], drop_pending_updates=False)
+
+
+# Si este proceso ya comprobo que el webhook esta puesto.
+_webhook_listo = False
+
+
+def asegurar_webhook():
+    """
+    Registra el webhook si Telegram no lo tiene. El despliegue ya lo hace
+    (`telegram_webhook` en `build.sh`), pero si ese paso no corrio, sin esto
+    nadie podria conectarse: el *Iniciar* se quedaria en Telegram. Pregunta
+    una vez por proceso, no en cada visita.
+    """
+    global _webhook_listo
+    if _webhook_listo or not configurado():
+        return
+    ok, info, _codigo = _api('getWebhookInfo')
+    if ok and (info or {}).get('url') == url_del_webhook():
+        _webhook_listo = True
+        return
+    ok, resultado, codigo = poner_webhook()
+    if ok:
+        _webhook_listo = True
+    else:
+        logger.error('No se pudo registrar el webhook de Telegram: %s %s', codigo, resultado)
 
 
 # ── EL ENLACE CON CADA PERSONA ────────────────────────────────────────────────
@@ -114,6 +143,7 @@ def url_para_conectar(usuario):
     La direccion que abre el bot con un codigo nuevo de esa persona. Cada vez
     uno nuevo: un codigo que se quedo en otro lado ya no sirve.
     """
+    asegurar_webhook()
     enlace, _creado = EnlaceTelegram.objects.get_or_create(user=usuario)
     enlace.codigo = secrets.token_urlsafe(18)
     enlace.save(update_fields=['codigo'])
