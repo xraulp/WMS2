@@ -60,13 +60,23 @@ def _api_ok(metodo, **datos):
 @CON_BOT
 class ConectarTests(Base):
 
-    def test_conectar_lleva_al_bot_con_un_codigo(self):
+    def test_en_el_telefono_conectar_lleva_al_bot_con_un_codigo(self):
         self.client.force_login(self.ana)
-        r = self.client.post('/cuenta/', {'action': 'telegram_conectar'})
+        r = self.client.post('/cuenta/', {'action': 'telegram_conectar'},
+                             HTTP_USER_AGENT='Mozilla/5.0 (iPhone) Mobile/15E148')
         enlace = EnlaceTelegram.objects.get(user=self.ana)
         self.assertEqual(r.status_code, 302)
         self.assertEqual(r['Location'], f'https://t.me/rdl360_avisos_bot?start={enlace.codigo}')
         self.assertIsNone(enlace.chat_id)
+
+    def test_en_la_computadora_muestra_el_qr(self):
+        self.client.force_login(self.ana)
+        r = self.client.post('/cuenta/', {'action': 'telegram_conectar'},
+                             HTTP_USER_AGENT='Mozilla/5.0 (Windows NT 10.0) Chrome/120')
+        enlace = EnlaceTelegram.objects.get(user=self.ana)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, '<svg width="200" height="200"')
+        self.assertContains(r, f'/start {enlace.codigo}')
 
     def test_iniciar_en_el_bot_lo_conecta_y_le_contesta(self):
         self.client.force_login(self.ana)

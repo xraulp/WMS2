@@ -148,6 +148,25 @@ def url_con_codigo(codigo):
     return f'https://t.me/{nombre_del_bot()}?start={codigo}'
 
 
+def qr_svg(texto):
+    """
+    El QR de la direccion, en SVG para pegarlo en la pagina: se escanea con la
+    camara del telefono desde la pantalla de la computadora, y asi no hace
+    falta tener Telegram en la computadora.
+    """
+    import io
+    import qrcode
+    import qrcode.image.svg
+    imagen = qrcode.make(texto, image_factory=qrcode.image.svg.SvgPathImage,
+                         box_size=10, border=2)
+    salida = io.BytesIO()
+    imagen.save(salida)
+    svg = salida.getvalue().decode()
+    svg = svg[svg.index('<svg'):]
+    # Tamano de pantalla y no de impresion (viene en mm).
+    return svg.replace('width="', 'data-w="', 1).replace('height="', 'data-h="', 1)               .replace('<svg', '<svg width="200" height="200" role="img"', 1)
+
+
 def url_para_conectar(usuario):
     """
     La direccion que abre el bot con un codigo nuevo de esa persona. Cada vez

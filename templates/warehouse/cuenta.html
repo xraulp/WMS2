@@ -208,24 +208,34 @@ de iPhone hace zoom al entrar en el campo y descoloca la pantalla.
         <button type="submit" class="secundario">{% trans "Disconnect Telegram" %}</button>
       </form>
     {% elif telegram_pendiente %}
-      <div class="nota alerta" style="margin-top:0;margin-bottom:14px">
-        {% blocktrans with bot=telegram_bot %}Connection started but not finished: Telegram has not sent your code yet. Open the bot @{{ bot }} with the button below and press <b>Start</b>. If the chat opens without that button, copy this message, send it to the bot, and then <a href="?#telegram">reload this page</a>:{% endblocktrans %}
-        <div style="display:flex;gap:8px;align-items:center;margin-top:10px">
-          <code id="tg-comando" style="flex:1;padding:8px 10px;background:var(--surface);border:1px solid var(--bdr);border-radius:6px;font-size:13px;user-select:all;word-break:break-all">/start {{ telegram_pendiente.codigo }}</code>
-          <button type="button" class="secundario" style="width:auto;margin-top:0;padding:8px 12px"
-                  onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('tg-comando').textContent).then(()=>{this.textContent='{% trans "Copied!" %}'})">{% trans "Copy" %}</button>
-        </div>
+      {% if not es_telefono %}
+      <div style="text-align:center;margin-bottom:14px">
+        <div style="display:inline-block;background:#fff;padding:10px;border-radius:10px;border:1px solid var(--bdr)">{{ telegram_qr }}</div>
+        <p class="nota" style="margin-top:8px">
+          {% blocktrans %}Scan it with your <b>phone's camera</b>: Telegram opens there. Press <b>Start</b> and then <a href="?#telegram">reload this page</a>.{% endblocktrans %}
+        </p>
       </div>
+      {% endif %}
       <a href="https://t.me/{{ telegram_bot }}?start={{ telegram_pendiente.codigo }}" target="_blank" rel="noopener"
-         style="display:block;text-align:center;padding:12px;background:var(--accent);color:var(--on-accent);border-radius:var(--r);text-decoration:none;font-size:14px">{% trans "Open the bot" %}</a>
+         style="display:block;text-align:center;padding:12px;border-radius:var(--r);text-decoration:none;font-size:14px;{% if es_telefono %}background:var(--accent);color:var(--on-accent){% else %}border:1px solid var(--bdr-fuerte);color:var(--soft){% endif %}">
+        {% if es_telefono %}{% trans "Open the bot" %}{% else %}{% trans "I have Telegram on this computer" %}{% endif %}
+      </a>
+      <p class="nota">
+        {% blocktrans with bot=telegram_bot %}If the chat with @{{ bot }} opens without the <b>Start</b> button, copy this message and send it to the bot:{% endblocktrans %}
+      </p>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
+        <code id="tg-comando" style="flex:1;padding:8px 10px;background:var(--bg-sutil);border:1px solid var(--bdr);border-radius:6px;font-size:12px;user-select:all;word-break:break-all">/start {{ telegram_pendiente.codigo }}</code>
+        <button type="button" class="secundario" style="width:auto;margin-top:0;padding:8px 12px"
+                onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('tg-comando').textContent).then(()=>{this.textContent='{% trans "Copied!" %}'})">{% trans "Copy" %}</button>
+      </div>
     {% else %}
-      <form method="post" target="_blank">
+      <form method="post" action="#telegram">
         {% csrf_token %}
         <input type="hidden" name="action" value="telegram_conectar">
         <button type="submit">{% trans "Connect Telegram" %}</button>
       </form>
       <p class="nota">
-        {% blocktrans with bot=telegram_bot %}It opens the bot @{{ bot }} in Telegram: press <b>Start</b> there. Then come back and <a href="?#telegram">reload this page</a>. If you do not have Telegram, install it first from your app store; it is free.{% endblocktrans %}
+        {% if es_telefono %}{% blocktrans with bot=telegram_bot %}It opens the bot @{{ bot }} in Telegram: press <b>Start</b> there. Then come back and <a href="?#telegram">reload this page</a>. If you do not have Telegram, install it first from your app store; it is free.{% endblocktrans %}{% else %}{% blocktrans %}It shows a QR code to scan with your phone, where Telegram opens. If you do not have Telegram, install it first from your phone's app store; it is free.{% endblocktrans %}{% endif %}
       </p>
     {% endif %}
   </div>

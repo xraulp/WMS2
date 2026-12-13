@@ -34,6 +34,7 @@ from django.core.exceptions import ValidationError
 from django.core.mail import EmailMultiAlternatives
 from django.core.validators import validate_email
 from django.shortcuts import redirect, render
+from django.utils.safestring import mark_safe
 from django.template import loader
 from django.urls import reverse_lazy
 from django.utils.translation import gettext as _
@@ -213,7 +214,12 @@ def mi_cuenta(request):
             # cierra el webhook cuando la persona pulsa *Iniciar*.
             seccion = 'telegram'
             if accion == 'telegram_conectar':
-                return redirect(telegram.url_para_conectar(usuario))
+                url = telegram.url_para_conectar(usuario)
+                # En el telefono se abre Telegram directo. En la computadora
+                # se queda aqui y muestra el QR para escanearlo con el
+                # telefono: no todos tienen Telegram en la computadora.
+                if es_telefono(request):
+                    return redirect(url)
             if accion == 'telegram_quitar':
                 telegram.desconectar(usuario)
                 msg = _('Telegram disconnected. WMS notices will not reach you there anymore.')
@@ -231,6 +237,9 @@ def mi_cuenta(request):
             and usuario_tiene_telegram_pendiente(usuario)):
         telegram.asegurar_webhook()
 
+    telegram_pendiente = (telegram.pendiente_de(usuario)
+                          if telegram.configurado() and vistas_push.puede_recibir_push(perfil)
+                          else None)
     cliente_sms = cliente_con_sms(perfil)
     return render(request, 'warehouse/cuenta.html', {
         'perfil': perfil,
@@ -261,7 +270,9 @@ def mi_cuenta(request):
         # Una conexion a medias: su codigo, para mandarlo a mano si Telegram
         # abrio el chat sin el boton Iniciar (pasa en Telegram Desktop cuando
         # el chat ya existia) y solo salio un `/start` sin codigo.
-        'telegram_pendiente': telegram.pendiente_de(usuario),
+        'telegram_pendiente': telegram_pendiente,
+        'telegram_qr': (mark_safe(telegram.qr_svg(telegram.url_con_codigo(telegram_pendiente.codigo)))
+                        if telegram_pendiente else ''),
         'sms_cliente': cliente_sms,
         # Con un error se devuelve lo que se tecleo, para corregirlo.
         'sms_phone_bonito': (sms_escrito if sms_escrito is not None

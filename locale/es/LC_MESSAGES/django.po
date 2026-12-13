@@ -5042,3 +5042,16 @@ msgstr "Este bot solo manda los avisos del WMS. Para conectarte, abre Mi cuenta 
 
 msgid "Copied!"
 msgstr "¡Copiado!"
+
+msgid "Scan it with your <b>phone's camera</b>: Telegram opens there. Press <b>Start</b> and then <a href=\"?#telegram\">reload this page</a>."
+msgstr "Escanéalo con la <b>cámara de tu teléfono</b>: ahí se abre Telegram. Pulsa <b>Iniciar</b> y luego <a href=\"?#telegram\">recarga esta página</a>."
+
+msgid "I have Telegram on this computer"
+msgstr "Tengo Telegram en esta computadora"
+
+#, python-format
+msgid "If the chat with @%(bot)s opens without the <b>Start</b> button, copy this message and send it to the bot:"
+msgstr "Si el chat con @%(bot)s se abre sin el botón <b>Iniciar</b>, copia este mensaje y mándalo al bot:"
+
+msgid "It shows a QR code to scan with your phone, where Telegram opens. If you do not have Telegram, install it first from your phone's app store; it is free."
+msgstr "Muestra un código QR para escanearlo con tu teléfono, donde se abre Telegram. Si no tienes Telegram, instálalo primero desde la tienda de apps de tu teléfono; es gratis."
