@@ -52,10 +52,21 @@ bajo el boton esta para que quien escribe no tenga que acordarse.
     {% csrf_token %}
     <div id="chat-elegidos" style="font-size:10px;color:var(--accent-ink);margin-bottom:5px;
                                    overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
-    <div style="display:flex;gap:7px;align-items:flex-end">
+    {% comment %}
+    En el movil todo `.btn` mide el ancho completo, y en este renglon el 📎 y
+    Enviar se comian el espacio y el cuadro de texto quedaba de una letra. Las
+    reglas de `.chat-envio` les devuelven su ancho natural en las dos pantallas.
+    {% endcomment %}
+    <style>
+    .chat-envio { display:flex; gap:7px; align-items:flex-end; }
+    .chat-envio textarea { flex:1 1 auto; min-width:0; width:auto; resize:vertical; min-height:38px;
+                           box-sizing:border-box; margin:0; font:inherit; font-size:14px; padding:8px 10px;
+                           border:1px solid var(--bdr); border-radius:8px; background:var(--surface); color:var(--ink); }
+    .chat-envio .btn { flex:0 0 auto; width:auto; margin-bottom:0; min-height:38px; padding:0 14px; }
+    </style>
+    <div class="chat-envio">
       <textarea name="body" rows="2" class="fi-m" maxlength="4000"
-                placeholder="{% trans "Write a message..." %}"
-                style="flex:1;resize:vertical;min-height:38px"></textarea>
+                placeholder="{% trans "Write a message..." %}"></textarea>
       <input type="file" name="adjuntos" id="chat-adjuntos" multiple
              style="display:none"
              onchange="document.getElementById('chat-elegidos').textContent =
