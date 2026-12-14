@@ -41,6 +41,7 @@ from .almacen import url_firmada
 from .cuenta import revisar_el_correo
 from .context_processors import es_telefono
 from . import notifications, pedimentos, impuestos, bultos, papeles, entrega, sms
+from . import avisos_de_la_operacion
 from .periodo import acotar_operaciones, acotar_cruces
 
 logger = logging.getLogger(__name__)
@@ -797,8 +798,16 @@ def operation_detail(request, pk):
         (_('DYS'),              op.ref_dys or '—'),
         (_('PEDIMENTO'),        op.pedimento or '—'),
     ]
+    # Los avisos que salieron (o no) de esta operacion. Solo para el personal
+    # de la empresa: ahi van los nombres de sus operadores y los motivos
+    # internos, que al cliente no le corresponde ver.
+    perfil = get_profile(request.user)
+    avisos = enviados = sin_enviar = None
+    if perfil is not None and perfil.is_operator():
+        avisos, enviados, sin_enviar = avisos_de_la_operacion.avisos_de(op)
     return render(request, 'warehouse/partials/operation_detail.html', {
         'operation': op, 'fields': fields,
+        'avisos': avisos, 'avisos_enviados': enviados, 'avisos_sin_enviar': sin_enviar,
         'customer_email': op.get_customer_email() or '',
         'email_subject':  _build_subject(op),
         'is_home':        is_home(request.user),

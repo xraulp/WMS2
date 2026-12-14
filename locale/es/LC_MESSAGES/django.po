@@ -5055,3 +5055,73 @@ msgstr "Si el chat con @%(bot)s se abre sin el botón <b>Iniciar</b>, copia este
 
 msgid "It shows a QR code to scan with your phone, where Telegram opens. If you do not have Telegram, install it first from your phone's app store; it is free."
 msgstr "Muestra un código QR para escanearlo con tu teléfono, donde se abre Telegram. Si no tienes Telegram, instálalo primero desde la tienda de apps de tu teléfono; es gratis."
+
+msgid "Phone notice (push)"
+msgstr "Aviso en el teléfono (push)"
+
+msgid "Could not be sent."
+msgstr "No se pudo enviar."
+
+msgid "The address rejected it."
+msgstr "La dirección lo rechazó."
+
+msgid "The recipient marked it as spam."
+msgstr "El destinatario lo marcó como spam."
+
+msgid "The customer's card has no email."
+msgstr "La ficha del cliente no tiene correo."
+
+msgid "The customer's card has no phone number."
+msgstr "La ficha del cliente no tiene número de teléfono."
+
+msgid "Turned off in the customer's card."
+msgstr "Está apagado en la ficha del cliente."
+
+msgid "Nobody turned on this notice in My account."
+msgstr "Nadie activó este aviso en Mi cuenta."
+
+msgid "No other operator to notify."
+msgstr "No hay otro operador a quien avisar."
+
+msgid "The customer has no users in the WMS."
+msgstr "El cliente no tiene usuarios en el WMS."
+
+msgid "The customer is not in the catalog."
+msgstr "El cliente no está en el catálogo."
+
+msgid "It had already been sent."
+msgstr "Ya se había enviado antes."
+
+msgid "A notice went out a few minutes before."
+msgstr "Ya salió un aviso unos minutos antes."
+
+msgid "This channel is not set up yet."
+msgstr "Este canal todavía no está configurado."
+
+msgid "Not sent."
+msgstr "No se envió."
+
+msgid "Notices"
+msgstr "Avisos"
+
+msgid "None yet"
+msgstr "Ninguno todavía"
+
+msgid "%(n)s sent"
+msgid_plural "%(n)s sent"
+msgstr[0] "%(n)s enviado"
+msgstr[1] "%(n)s enviados"
+
+msgid "%(n)s not sent"
+msgid_plural "%(n)s not sent"
+msgstr[0] "%(n)s sin enviar"
+msgstr[1] "%(n)s sin enviar"
+
+msgid "Whoever registers the operation does not get its notice on their own phone or Telegram."
+msgstr "A quien registra la operación no le llega su aviso en su propio teléfono ni en Telegram."
+
+msgid "to the customer"
+msgstr "al cliente"
+
+msgid "to your team"
+msgstr "a tu equipo"

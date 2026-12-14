@@ -43,6 +43,51 @@
 </div>
 {% endif %}
 
+{% comment %}
+Los avisos de esta operacion: que salio, por que canal, a quien y, si no
+salio, por que. Solo lo recibe el personal de la empresa (`avisos` es None
+para el cliente). Plegado para no alargar el detalle; el resumen ya dice
+cuantos salieron.
+{% endcomment %}
+{% if avisos is not None %}
+<details class="op-avisos" style="border-top:1px solid var(--bdr);padding-top:12px;margin-bottom:14px">
+  <summary style="cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap;list-style:none">
+    <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--faint)"><span class="flecha">▸</span> {% trans "Notices" %}</span>
+    {% if avisos %}
+      {% if avisos_enviados %}<span class="av-chip av-bien">{% blocktrans count n=avisos_enviados %}{{ n }} sent{% plural %}{{ n }} sent{% endblocktrans %}</span>{% endif %}
+      {% if avisos_sin_enviar %}<span class="av-chip av-nada">{% blocktrans count n=avisos_sin_enviar %}{{ n }} not sent{% plural %}{{ n }} not sent{% endblocktrans %}</span>{% endif %}
+    {% else %}
+      <span style="font-size:12px;color:var(--faint)">{% trans "None yet" %}</span>
+    {% endif %}
+  </summary>
+  <div style="margin-top:10px">
+    {% for a in avisos %}
+    <div style="display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--bdr)">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12px;font-weight:600;color:var(--ink)">{{ a.canal }}{% if a.para %} <span style="font-weight:500;color:var(--soft)">{{ a.para }}</span>{% endif %} <span style="font-weight:400;color:var(--faint)">· {{ a.evento }}</span></div>
+        <div style="font-size:12px;color:var(--soft);overflow-wrap:anywhere">{% if a.a_quien %}→ {{ a.a_quien }}{% else %}—{% endif %}</div>
+        {% if a.motivo %}<div style="font-size:11px;color:var(--faint)"{% if a.crudo %} title="{{ a.crudo }}"{% endif %}>{{ a.motivo }}</div>{% endif %}
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <span class="av-chip av-{{ a.tono }}">{{ a.estado }}</span>
+        <div style="font-size:10px;color:var(--faint);margin-top:3px">{{ a.cuando|date:"Y-m-d H:i" }}</div>
+      </div>
+    </div>
+    {% endfor %}
+    <div style="font-size:11px;color:var(--faint);margin-top:8px">{% trans "Whoever registers the operation does not get its notice on their own phone or Telegram." %}</div>
+  </div>
+</details>
+<style>
+.op-avisos summary::-webkit-details-marker { display:none; }
+.op-avisos .av-chip { display:inline-block; padding:2px 8px; border-radius:99px; font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.03em; white-space:nowrap; }
+.op-avisos .av-bien { background:var(--gsoft); color:var(--green); }
+.op-avisos .av-mal  { background:var(--rsoft); color:var(--red); }
+.op-avisos .av-nada { background:var(--bg-sutil, rgba(127,127,127,.12)); color:var(--soft); }
+.op-avisos .flecha { display:inline-block; transition:transform .15s; }
+.op-avisos[open] .flecha { transform:rotate(90deg); }
+</style>
+{% endif %}
+
 {% if hay_con_quien %}{% include 'warehouse/partials/chat_thread.html' %}{% endif %}
 
 <!-- Send email -->
