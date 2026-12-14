@@ -297,14 +297,56 @@ class MensajeNuevoTests(Base):
         self.assertEqual(datos['tag'], f'chat-{hilo.operation.pk}')
         self.assertEqual(self._logs().get().event, 'CHAT_MESSAGE')
 
-    def test_no_espera_los_15_minutos_del_correo(self):
-        """Cada mensaje suena; el telefono reemplaza el aviso del mismo hilo."""
+    def test_el_segundo_mensaje_seguido_ya_no_suena(self):
+        """Avisa del primero; los siguientes se callan mientras la conversacion siga viva."""
         self._dispositivo(self.ana)
         hilo, mensaje = self._mensaje(LADO_CLIENTE, self.del_cliente)
         with patch('pywebpush.webpush') as webpush:
-            notifications.avisar_mensaje_nuevo(hilo, LADO_CLIENTE, mensaje=mensaje)
-            notifications.avisar_mensaje_nuevo(hilo, LADO_CLIENTE, mensaje=mensaje)
+            avisos_push.avisar_mensaje_del_cliente(hilo, mensaje)
+            avisos_push.avisar_mensaje_del_cliente(hilo, mensaje)
+        self.assertEqual(webpush.call_count, 1)
+        callado = self._logs().get(status='SKIPPED')
+        self.assertEqual(callado.detail, 'en_conversacion')
+
+    def test_pasada_la_espera_vuelve_a_sonar(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        self._dispositivo(self.ana)
+        hilo, mensaje = self._mensaje(LADO_CLIENTE, self.del_cliente)
+        with patch('pywebpush.webpush') as webpush:
+            avisos_push.avisar_mensaje_del_cliente(hilo, mensaje)
+            self._logs().update(created_at=timezone.now() - timedelta(minutes=16))
+            avisos_push.avisar_mensaje_del_cliente(hilo, mensaje)
         self.assertEqual(webpush.call_count, 2)
+
+    def test_si_la_empresa_acaba_de_contestar_no_suena(self):
+        self._dispositivo(self.ana)
+        hilo, mensaje = self._mensaje(LADO_CLIENTE, self.del_cliente)
+        Message.objects.create(conversation=hilo, author=self.beto, author_name='beto',
+                               side=LADO_TENANT, body='Ya la revisamos')
+        with patch('pywebpush.webpush') as webpush:
+            avisos_push.avisar_mensaje_del_cliente(hilo, mensaje)
+        webpush.assert_not_called()
+        self.assertEqual(self._logs().get().detail, 'en_conversacion')
+
+    def test_a_quien_tiene_el_hilo_abierto_no_le_suena(self):
+        self._dispositivo(self.ana)
+        self._dispositivo(self.beto)
+        hilo, mensaje = self._mensaje(LADO_CLIENTE, self.del_cliente)
+        hilo.marcar_leida(self.ana)
+        with patch('pywebpush.webpush') as webpush:
+            avisos_push.avisar_mensaje_del_cliente(hilo, mensaje)
+        self.assertEqual(self._logs().get().recipient, 'beto')
+
+    def test_si_todos_lo_tienen_abierto_no_suena(self):
+        self._dispositivo(self.ana)
+        hilo, mensaje = self._mensaje(LADO_CLIENTE, self.del_cliente)
+        for u, _i in avisos_push.operadores_de(self.tenant):
+            hilo.marcar_leida(u)
+        with patch('pywebpush.webpush') as webpush:
+            avisos_push.avisar_mensaje_del_cliente(hilo, mensaje)
+        webpush.assert_not_called()
+        self.assertEqual(self._logs().get().detail, 'viendo_el_hilo')
 
     def test_lo_que_escribe_la_empresa_no_suena(self):
         self._dispositivo(self.ana)

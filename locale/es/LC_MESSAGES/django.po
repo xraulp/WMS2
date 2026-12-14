@@ -5125,3 +5125,12 @@ msgstr "al cliente"
 
 msgid "to your team"
 msgstr "a tu equipo"
+
+msgid "Conversation in progress: the first message was already notified."
+msgstr "Conversación en curso: ya se avisó del primer mensaje."
+
+msgid "They had the thread open on screen."
+msgstr "Tenían el hilo abierto en pantalla."
+
+msgid "Paperwork"
+msgstr "Papeles"

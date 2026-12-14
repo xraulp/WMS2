@@ -28,6 +28,7 @@ recibirlo tarde. Por eso el correo de esos eventos sigue saliendo igual.
 """
 import json
 import logging
+from datetime import timedelta
 
 from django.conf import settings
 from django.utils import timezone
@@ -392,16 +393,45 @@ def avisar_al_cliente_operacion(operation, triggered_by=None):
         triggered_by=triggered_by, sin_nadie='no_customer_users')
 
 
+# Quien pidio el hilo hace menos de esto lo tiene abierto en pantalla: el
+# panel se refresca cada 10 s y cada refresco lo marca como leido.
+VIENDO_EL_HILO = timedelta(seconds=45)
+
+
+def _conversacion_viva(conversation, ahora):
+    """
+    Si ya se aviso de este hilo, o alguien de la empresa contesto en el, dentro
+    de la espera del correo (`AVISO_ESPERA`).
+    """
+    from .models import LADO_TENANT, NotificationLog
+    from .notifications import AVISO_ESPERA, EVENT_MESSAGE
+
+    desde = ahora - AVISO_ESPERA
+    if conversation.messages.filter(side=LADO_TENANT, created_at__gte=desde).exists():
+        return True
+    return NotificationLog.objects.filter(
+        operation=conversation.operation, event=EVENT_MESSAGE,
+        channel__in=(PUSH, 'TELEGRAM'), status='SENT', created_at__gte=desde,
+    ).exists()
+
+
 def avisar_mensaje_del_cliente(conversation, mensaje=None, triggered_by=None):
     """
-    Push a los operadores de que un cliente escribio en el hilo.
+    Push y Telegram a los operadores de que un cliente escribio en el hilo.
 
-    No espera los 15 minutos del correo (`AVISO_ESPERA`): esa espera esta para
-    no llenar el buzon con un correo por mensaje, y aqui no hace falta porque
-    los avisos de un mismo hilo comparten `tag` y el telefono reemplaza el
-    anterior en vez de apilarlos.
+    Avisa del **primer** mensaje y calla los siguientes mientras la
+    conversacion sigue viva, igual que el correo (`AVISO_ESPERA`, 15 min): si
+    ya salio un aviso de este hilo o alguien de la empresa contesto en ese
+    tiempo. Antes sonaba con cada mensaje, y en una conversacion de diez
+    lineas el telefono no paraba (lo pidio Diego el 14 dic 2026). Tampoco le
+    suena a quien tiene el hilo abierto en ese momento.
+
+    Lo que se calla deja su renglon en la bitacora con el motivo, como el
+    correo: la pregunta de esa pantalla es «¿por que no me avisaron?».
     """
-    from .notifications import EVENT_MESSAGE, resolve_customer
+    from . import telegram
+    from .models import ConversationRead
+    from .notifications import EVENT_MESSAGE, SKIPPED, log_notification, resolve_customer
     from .utils import nombre_corto
 
     if not hay_por_donde():
@@ -410,6 +440,29 @@ def avisar_mensaje_del_cliente(conversation, mensaje=None, triggered_by=None):
     customer = resolve_customer(operation)
     if customer is None or not customer.push_on_message:
         return False
+
+    ahora = timezone.now()
+    destinatarios = operadores_de(operation.tenant, excepto=triggered_by)
+    titulo = f'{nombre_corto(customer.name)} · {operation.custom_id}'
+
+    def callar(motivo):
+        canal = PUSH if push_disponible() or not telegram.configurado() else telegram.TELEGRAM
+        log_notification(operation, customer, canal, EVENT_MESSAGE, SKIPPED,
+                         recipient=', '.join(u.username for u, _i in destinatarios),
+                         subject=titulo, detail=motivo, triggered_by=triggered_by)
+        return False
+
+    if destinatarios and _conversacion_viva(conversation, ahora):
+        return callar('en_conversacion')
+    viendo = set(ConversationRead.objects
+                 .filter(conversation=conversation,
+                         last_read_at__gte=ahora - VIENDO_EL_HILO)
+                 .values_list('user_id', flat=True))
+    if viendo and destinatarios:
+        quedan = [(u, i) for u, i in destinatarios if u.pk not in viendo]
+        if not quedan:
+            return callar('viendo_el_hilo')
+        destinatarios = quedan
 
     quien = nombre_corto(customer.name)
     texto = (mensaje.body or '').strip() if mensaje else ''
@@ -430,9 +483,8 @@ def avisar_mensaje_del_cliente(conversation, mensaje=None, triggered_by=None):
         }
 
     return _avisar_y_anotar(
-        operation, customer, EVENT_MESSAGE,
-        operadores_de(operation.tenant, excepto=triggered_by), componer,
-        f'{quien} · {operation.custom_id}', triggered_by=triggered_by)
+        operation, customer, EVENT_MESSAGE, destinatarios, componer,
+        titulo, triggered_by=triggered_by)
 
 
 def mandar_prueba(usuario):

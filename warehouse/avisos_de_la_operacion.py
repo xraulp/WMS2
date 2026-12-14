@@ -57,6 +57,8 @@ def _motivo(r):
         'already_notified':        _('It had already been sent.'),
         'aviso_reciente':          _('A notice went out a few minutes before.'),
         'twilio_not_configured':   _('This channel is not set up yet.'),
+        'en_conversacion':         _('Conversation in progress: the first message was already notified.'),
+        'viendo_el_hilo':          _('They had the thread open on screen.'),
     }.get(detalle, _('Not sent.'))
 
 

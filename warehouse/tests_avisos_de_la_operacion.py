@@ -120,3 +120,15 @@ class ParaQuienTests(Base):
         with translation.override('es'):
             renglones, _e, _s = avisos_de(self.op)
         self.assertEqual(renglones[0]['estado'], 'Sin enviar')
+
+    def test_la_conversacion_en_curso_se_explica(self):
+        self._log('PUSH', 'SKIPPED', detail='en_conversacion')
+        with translation.override('es'):
+            renglones, _e, _s = avisos_de(self.op)
+        self.assertEqual(renglones[0]['motivo'],
+                         'Conversación en curso: ya se avisó del primer mensaje.')
+
+    def test_la_seccion_va_antes_de_los_datos(self):
+        self.client.force_login(self.ana)
+        html = self.client.get(f'/operations/{self.op.pk}/').content.decode()
+        self.assertLess(html.index('class="op-avisos"'), html.index('ED261213-0009</div>'))

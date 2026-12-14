@@ -928,10 +928,10 @@ def avisar_mensaje_nuevo(conversation, lado, mensaje=None, triggered_by=None):
     customer  = resolve_customer(operation)
     ahora     = timezone.now()
 
-    # El push a los operadores sale antes de mirar la espera del correo: no la
-    # necesita, porque los avisos de un mismo hilo se reemplazan en el telefono
-    # en vez de apilarse. Esto ya corre en segundo plano. Un fallo del push no
-    # puede quitarle el correo a nadie.
+    # El push y el Telegram a los operadores salen antes de mirar la espera
+    # del correo porque llevan la suya (`avisar_mensaje_del_cliente`), con el
+    # mismo plazo pero contada por su lado. Esto ya corre en segundo plano. Un
+    # fallo del push no puede quitarle el correo a nadie.
     if lado == LADO_CLIENTE:
         try:
             from . import avisos_push
