@@ -57,10 +57,11 @@ body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--ink
 .card{background:var(--surface);border:1px solid var(--bdr);border-radius:var(--rL);padding:14px;margin-bottom:12px}
 .ct{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--faint);margin-bottom:12px;padding-left:8px;border-left:3px solid var(--accent)}
 
-.op-wrap{display:flex;gap:10px;align-items:flex-start}
-.op-col{flex:0 0 270px;min-width:0;max-width:270px}
-.fg{display:grid;grid-template-columns:110px 160px;border:1px solid var(--bdr);border-radius:var(--rL);overflow:visible;width:270px}
-.fl{background:var(--bg);padding:0 10px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;height:30px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--soft);white-space:nowrap;flex-shrink:0}
+.op-wrap{display:flex;gap:12px;align-items:flex-start}
+.op-col{flex:1 1 0;min-width:250px}
+.op-tit{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);margin:0 0 5px 2px}
+.fg{display:grid;grid-template-columns:118px minmax(0,1fr);border:1px solid var(--bdr);border-radius:var(--rL);overflow:visible;width:100%}
+.fl{background:var(--bg);padding:0 10px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;height:30px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--soft);line-height:1.1;flex-shrink:0;overflow:hidden}
 .fi{background:var(--surface);padding:2px 5px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;height:30px;min-width:0;position:relative}
 .fl:last-child,.fi:last-child,.fg .fl:nth-last-child(2),.fg .fi:last-child{border-bottom:none}
 .fi-ta{height:auto;min-height:30px;padding:3px 5px;align-items:flex-start}
@@ -83,11 +84,17 @@ body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--ink
 .tog input[type=checkbox]:checked{background:var(--red)}
 .tog input[type=checkbox]::after{content:'';position:absolute;width:12px;height:12px;background:var(--surface);border-radius:50%;top:2px;left:2px;transition:left .2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
 .tog input[type=checkbox]:checked::after{left:14px}
-.ep{width:210px;flex-shrink:0;display:none}
+.ep{flex:0 0 320px;display:none;position:sticky;top:100px}
 .ep.on{display:block}
-.ep-in{background:var(--bg);border:1px solid var(--bdr);border-radius:var(--rL);padding:10px}
+.ep-in{background:var(--bg);border:1px solid var(--bdr);border-radius:var(--rL);padding:10px;max-height:calc(100vh - 190px);overflow-y:auto}
+.op-barra{position:sticky;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--bdr);margin:10px -14px -14px;padding:9px 14px;flex-wrap:wrap;align-items:center;border-radius:0 0 var(--rL) var(--rL)}
+.op-barra #form-msg-wrap{flex:1 1 320px;min-width:0}
+.op-barra #form-msg .msg-success,.op-barra #form-msg .msg-warn,.op-barra #form-msg > div{margin-bottom:0 !important}
+.op-barra #form-msg:empty{display:none}
+#form-msg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;max-height:30vh;overflow-y:auto}
+@media (max-width:1100px){.op-wrap{flex-wrap:wrap}.ep{flex:1 1 100%;position:static}}
 .ep-in h4{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);margin-bottom:8px}
-.ei{display:flex;justify-content:space-between;align-items:center;padding:5px 7px;background:var(--surface);border:1px solid var(--bdr);border-radius:var(--r);margin-bottom:4px;cursor:pointer;font-size:11px;transition:all .12s}
+.ei{color:var(--ink);display:flex;justify-content:space-between;align-items:center;padding:5px 7px;background:var(--surface);border:1px solid var(--bdr);border-radius:var(--r);margin-bottom:4px;cursor:pointer;font-size:11px;transition:all .12s}
 .ei:hover{border-color:var(--accent);background:var(--asoft)}
 .ei.sel{border-color:var(--green);background:var(--gsoft);color:var(--ok-ink)}
 .ei-id{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:10px}
@@ -268,7 +275,6 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
 <div class="panel" id="panel-form">
   <div class="card">
     <div class="ct">{% trans "Register Operation" %}</div>
-    <div id="form-msg-wrap"><div id="form-msg"></div></div>
     {% comment %}
     Aqui habia una barra de impresion --"PDF completo" y "Imprimir etiquetas"--
     con sus tres ids puestos y nadie que los rellenara nunca: el unico codigo
@@ -286,9 +292,18 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
           hx-encoding="multipart/form-data"
           hx-on::after-request="onAfterSave(event)">
       {% csrf_token %}
+      {% comment %}
+      Tres columnas a todo el ancho -- general, papeles y carga -- y, en una
+      salida, el panel de entradas disponibles como cuarta parte a la derecha.
+      Antes eran dos columnas de 270 px pegadas a la izquierda: la primera
+      media el doble que la pantalla a 125 % de zoom y Guardar quedaba abajo,
+      fuera de la vista (lo pidio Diego el 14 dic 2026). Los campos son los
+      mismos, con sus nombres e ids; solo cambiaron de lugar.
+      {% endcomment %}
       <div class="op-wrap">
 
         <div class="op-col">
+        <div class="op-tit">{% trans "General" %}</div>
         <div class="fg">
           <div class="fl">{% trans "Date" %}</div>
           <div class="fi"><input type="date" name="date" id="id_date"></div>
@@ -354,7 +369,8 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
           </div>
           {% endif %}
 
-          <div class="fl">{% trans "Shipper" %} <span style="color:var(--red);">*</span></div>
+          
+<div class="fl">{% trans "Shipper" %} <span style="color:var(--red);">*</span></div>
           <div class="fi" style="overflow:visible">
             <div class="cb" id="cb-shipper">
               <input type="text" id="cb-shipper-input" placeholder="{% trans "Type or select..." %}" autocomplete="off"
@@ -366,6 +382,38 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
             </div>
           </div>
 
+          
+<div class="fl">{% trans "Carrier" %} <span style="color:var(--red);">*</span></div>
+          <div class="fi" style="overflow:visible">
+            <div class="cb" id="cb-carrier">
+              <input type="text" id="cb-carrier-input" placeholder="{% trans "Type or select..." %}" autocomplete="off"
+                     oninput="cbFilter('carrier')" onfocus="cbOpen('carrier')" onblur="cbBlur('carrier')"
+                     onkeydown="cbKey(event,'carrier')">
+              <input type="hidden" name="carrier_id"   id="cb-carrier-id">
+              <input type="hidden" name="carrier_text" id="cb-carrier-text">
+              <div class="cb-list" id="cb-carrier-list"></div>
+            </div>
+          </div>
+
+          
+<div class="fl">{% trans "Trailer" %}</div>
+          <div class="fi"><input type="text" name="trailer" placeholder="{% trans "Trailer #..." %}"></div>
+
+          
+<div class="fl">PRO</div>
+          <div class="fi"><input type="text" name="pro" placeholder="{% trans "PRO #..." %}"></div>
+
+                        
+<div class="fl">{% trans "Seal" %}</div>
+          <div class="fi"><input type="text" name="seal" placeholder="{% trans "Seal #..." %}"></div>
+
+          
+        </div>
+        </div>
+
+        <div class="op-col">
+        <div class="op-tit">{% trans "Paperwork" %}</div>
+        <div class="fg">
           <div class="fl">{% trans "Invoice" %}</div>
           <div class="fi"><input type="text" name="invoice" placeholder="{% trans "Invoice #..." %}"></div>
 
@@ -408,32 +456,15 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
             </label>
           </div>
 
-          <div class="fl">{% trans "Seal" %}</div>
-          <div class="fi"><input type="text" name="seal" placeholder="{% trans "Seal #..." %}"></div>
-
-          <div class="fl">{% trans "Carrier" %} <span style="color:var(--red);">*</span></div>
-          <div class="fi" style="overflow:visible">
-            <div class="cb" id="cb-carrier">
-              <input type="text" id="cb-carrier-input" placeholder="{% trans "Type or select..." %}" autocomplete="off"
-                     oninput="cbFilter('carrier')" onfocus="cbOpen('carrier')" onblur="cbBlur('carrier')"
-                     onkeydown="cbKey(event,'carrier')">
-              <input type="hidden" name="carrier_id"   id="cb-carrier-id">
-              <input type="hidden" name="carrier_text" id="cb-carrier-text">
-              <div class="cb-list" id="cb-carrier-list"></div>
-            </div>
-          </div>
-
-          <div class="fl">PRO</div>
-          <div class="fi"><input type="text" name="pro" placeholder="{% trans "PRO #..." %}"></div>
-
-                        <!-- Nuevos campos REF AA, DYS, PEDIMENTO -->
-          <div class="fl">REF AA</div>
+          
+<div class="fl">REF AA</div>
           <div class="fi"><input type="text" name="ref_aa" placeholder="{% trans "AA reference..." %}"></div>
 
           <div class="fl">DYS</div>
           <div class="fi"><input type="text" name="ref_dys" placeholder="{% trans "DYS reference..." %}"></div>
 
-          {% comment %}
+          
+{% comment %}
           El pedimento deja de ser un campo de texto libre. Son quince digitos
           con estructura -- el Anexo 22 dice cual -- y de los trece que se
           teclean salen la aduana y la patente del agente aduanal, que son las
@@ -453,17 +484,12 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
             {% include "warehouse/partials/campos_de_pedimento.html" %}
           </div>
 
-         <!-- Nuevos campos REF AA, DYS, PEDIMENTO -->
         </div>
         </div>
-
-
 
         <div class="op-col">
+        <div class="op-tit">{% trans "Load" %}</div>
         <div class="fg">
-          <div class="fl">{% trans "Trailer" %}</div>
-          <div class="fi"><input type="text" name="trailer" placeholder="{% trans "Trailer #..." %}"></div>
-
           <div class="fl">{% trans "Bundle Type" %} <span style="color:var(--red);">*</span></div>
           <div class="fi" style="overflow:visible">
             <div class="cb" id="cb-bundle_type">
@@ -500,7 +526,7 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
           </div>
 
           <div class="fl" id="fl-dmgdesc" style="visibility:hidden;height:0;padding:0;border:none;overflow:hidden">{% trans "Damage Desc." %}</div>
-          <div class="fi fi-ta" id="fi-dmgdesc" style="visibility:hidden;height:0;padding:0;border:none;overflow:hidden">
+          <div class="fi fi-ta" id="fi-dmgdesc" style="visibility:hidden;height:0;min-height:0;padding:0;border:none;overflow:hidden">
             <textarea name="damage_description" placeholder="{% trans "Describe damage..." %}" id="ta-dmgdesc" style="height:0"></textarea>
           </div>
 
@@ -530,7 +556,13 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
 
       </div>
 
-      <div class="fa" style="flex-wrap:wrap;align-items:center">
+      {% comment %}
+      La barra de Guardar va pegada abajo de la pantalla, y el mensaje de la
+      captura -- guardada, o lo que falta -- sale en ella, junto al boton. Antes
+      el mensaje salia arriba del formulario y quien acababa de pulsar Guardar,
+      abajo, no lo veia sin subir.
+      {% endcomment %}
+      <div class="fa op-barra">
         <button type="button" class="btn btn-p" onclick="submitOperationForm()">
             <span class="htmx-indicator spin"></span>{% trans "Save Operation" %}
         </button>
@@ -539,6 +571,7 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
           <input type="checkbox" name="send_whatsapp" value="1" id="id_wa" checked style="width:14px;height:14px">
           {% trans "Send WhatsApp notification" %}
         </label>
+        <div id="form-msg-wrap"><div id="form-msg"></div></div>
       </div>
     </form>
   </div>
@@ -1296,7 +1329,7 @@ function syncLbs(v){const f=document.getElementById('id_lbs');if(f&&v)f.value=(p
 function toggleDmg(on){
   const fl=document.getElementById('fl-dmgdesc'),fi=document.getElementById('fi-dmgdesc'),ta=document.getElementById('ta-dmgdesc');
   if(on){fl.style.cssText='align-self:flex-start;padding-top:7px;border-bottom:1px solid var(--bdr)';fi.style.cssText='padding:3px 5px;border-bottom:1px solid var(--bdr);display:flex;align-items:flex-start;min-height:30px';ta.style.height='46px';}
-  else{fl.style.cssText='visibility:hidden;height:0;padding:0;border:none;overflow:hidden';fi.style.cssText='visibility:hidden;height:0;padding:0;border:none;overflow:hidden';ta.style.height='0';}
+  else{fl.style.cssText='visibility:hidden;height:0;padding:0;border:none;overflow:hidden';fi.style.cssText='visibility:hidden;height:0;min-height:0;padding:0;border:none;overflow:hidden';ta.style.height='0';}
   document.getElementById('dmg-label').textContent=on?'Yes':'No';
 }
 
