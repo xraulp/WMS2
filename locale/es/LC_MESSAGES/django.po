@@ -5134,3 +5134,42 @@ msgstr "Tenían el hilo abierto en pantalla."
 
 msgid "Paperwork"
 msgstr "Papeles"
+
+msgid "Error saving operation."
+msgstr "Error al guardar la operación."
+
+msgid "2 digits"
+msgstr "2 dígitos"
+
+msgid "Broker"
+msgstr "Patente"
+
+msgid "4 digits"
+msgstr "4 dígitos"
+
+msgid "Year and sequence"
+msgstr "Año y consecutivo"
+
+msgid "7 digits"
+msgstr "7 dígitos"
+
+msgid "This merchandise has serial numbers"
+msgstr "Esta mercancía lleva números de serie"
+
+msgid "Marking it makes the pedimento require serial-number photos before review."
+msgstr "Al marcarla, el pedimento pide las fotos de los números de serie antes de mandarlo a revisión."
+
+msgid "Incomplete number — it will not be saved."
+msgstr "Número incompleto: no se va a guardar."
+
+msgid "The year and sequence take 7 digits — you typed"
+msgstr "El año y consecutivo llevan 7 dígitos; escribiste"
+
+msgid "Some box is short of digits."
+msgstr "A alguna casilla le faltan dígitos."
+
+msgid "Nuevo Laredo"
+msgstr "Nuevo Laredo"
+
+msgid "Colombia"
+msgstr "Colombia"

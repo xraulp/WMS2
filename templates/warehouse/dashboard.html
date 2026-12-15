@@ -88,10 +88,13 @@ body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--ink
 .ep.on{display:block}
 .ep-in{background:var(--bg);border:1px solid var(--bdr);border-radius:var(--rL);padding:10px;max-height:calc(100vh - 190px);overflow-y:auto}
 .op-barra{position:sticky;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--bdr);margin:10px -14px -14px;padding:9px 14px;flex-wrap:wrap;align-items:center;border-radius:0 0 var(--rL) var(--rL)}
-.op-barra #form-msg-wrap{flex:1 1 320px;min-width:0}
-.op-barra #form-msg .msg-success,.op-barra #form-msg .msg-warn,.op-barra #form-msg > div{margin-bottom:0 !important}
-.op-barra #form-msg:empty{display:none}
-#form-msg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;max-height:30vh;overflow-y:auto}
+#form-msg-wrap{scroll-margin-top:110px}
+#form-msg{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:12px}
+#form-msg:empty{display:none}
+#form-msg .msg-success,#form-msg .msg-warn,#form-msg .msg-error,#form-msg > div{margin-bottom:0 !important}
+#form-msg .msg-success,#form-msg .msg-error{font-size:14px;padding:11px 14px;border-left:4px solid currentColor}
+#form-msg .btn{font-size:13px;padding:8px 14px}
+#form-msg .msg-cerrar{margin-left:auto;background:none;border:none;font-size:18px;line-height:1;color:var(--faint);cursor:pointer;padding:4px 6px}
 @media (max-width:1100px){.op-wrap{flex-wrap:wrap}.ep{flex:1 1 100%;position:static}}
 .ep-in h4{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);margin-bottom:8px}
 .ei{color:var(--ink);display:flex;justify-content:space-between;align-items:center;padding:5px 7px;background:var(--surface);border:1px solid var(--bdr);border-radius:var(--r);margin-bottom:4px;cursor:pointer;font-size:11px;transition:all .12s}
@@ -275,6 +278,15 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
 <div class="panel" id="panel-form">
   <div class="card">
     <div class="ct">{% trans "Register Operation" %}</div>
+    {% comment %}
+    El resultado del registro -- operacion guardada, el cliente sin correo, y
+    los botones de etiquetas e informe completo -- sale aqui arriba, en grande,
+    y la pantalla sube a verlo. El 14 dic estuvo unas horas en la barra de
+    Guardar, abajo, y ahi se perdia (lo pidio Diego el 14 dic 2026). Se queda
+    hasta el siguiente Guardar o hasta cerrarlo con la x: antes se borraba a
+    los 5 segundos, sin dar tiempo a pulsar Imprimir etiquetas.
+    {% endcomment %}
+    <div id="form-msg-wrap"><div id="form-msg"></div></div>
     {% comment %}
     Aqui habia una barra de impresion --"PDF completo" y "Imprimir etiquetas"--
     con sus tres ids puestos y nadie que los rellenara nunca: el unico codigo
@@ -557,10 +569,8 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
       </div>
 
       {% comment %}
-      La barra de Guardar va pegada abajo de la pantalla, y el mensaje de la
-      captura -- guardada, o lo que falta -- sale en ella, junto al boton. Antes
-      el mensaje salia arriba del formulario y quien acababa de pulsar Guardar,
-      abajo, no lo veia sin subir.
+      La barra de Guardar va pegada abajo de la pantalla. El mensaje de la
+      captura sale arriba del formulario (ver #form-msg-wrap).
       {% endcomment %}
       <div class="fa op-barra">
         <button type="button" class="btn btn-p" onclick="submitOperationForm()">
@@ -571,7 +581,6 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
           <input type="checkbox" name="send_whatsapp" value="1" id="id_wa" checked style="width:14px;height:14px">
           {% trans "Send WhatsApp notification" %}
         </label>
-        <div id="form-msg-wrap"><div id="form-msg"></div></div>
       </div>
     </form>
   </div>
@@ -1447,11 +1456,21 @@ function onAfterSave(e){
   if(e.detail.successful){
     resetOpForm();
     htmx.ajax('GET','{% url "operations_search" %}',{target:'#ops-table',swap:'innerHTML'});
-    setTimeout(()=>{const msg=document.getElementById('form-msg');if(msg)msg.innerHTML='';},5000);
   }
 }
 
 function clearFormMsg(){}
+// Pone el resultado del registro arriba del formulario, con su x para
+// cerrarlo, y sube la pantalla para que se vea.
+function mostrarFormMsg(html){
+  const m=document.getElementById('form-msg');if(!m)return;
+  m.innerHTML=html;
+  if(html.trim()){
+    const x=document.createElement('button');x.type='button';x.className='msg-cerrar';
+    x.title='{% trans "Close" %}';x.textContent='×';x.onclick=dismissFormError;m.appendChild(x);
+    document.getElementById('form-msg-wrap').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+}
 function dismissFormError(){document.getElementById('form-msg').innerHTML='';}
 
 function onAfterCatSave(e){
@@ -1608,8 +1627,7 @@ function submitOperationForm() {
     .then(response => response.text())
     .then(html => {
         if (spinner) spinner.style.display = 'none';
-        const msgContainer = document.getElementById('form-msg');
-        if (msgContainer) msgContainer.innerHTML = html;
+        mostrarFormMsg(html);
 
         if (html.includes('msg-success')) {
             // Limpiar acumuladores después de guardar exitosamente
@@ -1617,16 +1635,12 @@ function submitOperationForm() {
             accumulatedDocs = [];
             resetOpForm();
             htmx.ajax('GET', '{% url "operations_search" %}', { target: '#ops-table', swap: 'innerHTML' });
-            setTimeout(() => {
-                if (msgContainer) msgContainer.innerHTML = '';
-            }, 5000);
         }
     })
     .catch(error => {
         if (spinner) spinner.style.display = 'none';
         console.error('Error:', error);
-        const msgContainer = document.getElementById('form-msg');
-        if (msgContainer) msgContainer.innerHTML = '<div class="msg-error">✗ Error saving operation.</div>';
+        mostrarFormMsg('<div class="msg-error">✗ {% trans "Error saving operation." %}</div>');
     });
 }
 
