@@ -67,6 +67,14 @@ body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--ink
 .fi-ta{height:auto;min-height:30px;padding:3px 5px;align-items:flex-start}
 .fi input,.fi select{width:100%;height:22px;padding:2px 6px;border:1px solid var(--bdr);border-radius:var(--r);font-family:'IBM Plex Sans',sans-serif;font-size:12px;color:var(--ink);background:var(--surface);outline:none;transition:border-color .15s}
 .fi input:focus,.fi select:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--asoft)}
+/* Los obligatorios se ven sin buscar el asterisco: el titulo en negritas con
+   una franja roja y su casilla con borde rojo, rosada mientras siga vacia
+   (lo pidio Diego el 15 dic 2026). Al llenarla queda con el borde normal. */
+.fl.req{color:var(--ink);font-weight:700;background:color-mix(in srgb,var(--rsoft) 60%,var(--bg));box-shadow:inset 3px 0 0 var(--red)}
+.req-ast{color:var(--red);font-size:13px;margin-left:2px}
+.fl.req+.fi input:not([type=hidden]),.fl.req+.fi select,.fl.req+.fi textarea{border:1.5px solid var(--bdr-fuerte)}
+.fl.req+.fi input:placeholder-shown,.fl.req+.fi textarea:placeholder-shown,.fl.req+.fi select:has(option[value=""]:checked){border-color:var(--red);background:color-mix(in srgb,var(--rsoft) 45%,var(--surface))}
+.fl.req+.fi input:focus,.fl.req+.fi select:focus,.fl.req+.fi textarea:focus{border-color:var(--accent)}
 .fi-pedidos{grid-column:1/-1;background:var(--surface);padding:2px 10px 6px;border-bottom:1px solid var(--bdr)}
 .fi-pedidos input{height:22px;padding:2px 6px;border:1px solid var(--bdr);border-radius:var(--r);font-size:12px;color:var(--ink);background:var(--surface)}
 .fi textarea{width:100%;padding:3px 6px;border:1px solid var(--bdr);border-radius:var(--r);font-family:'IBM Plex Sans',sans-serif;font-size:12px;color:var(--ink);outline:none;resize:vertical;height:46px}
@@ -317,10 +325,10 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
         <div class="op-col">
         <div class="op-tit">{% trans "General" %}</div>
         <div class="fg">
-          <div class="fl">{% trans "Date" %}</div>
+          <div class="fl req">{% trans "Date" %} <span class="req-ast">*</span></div>
           <div class="fi"><input type="date" name="date" id="id_date"></div>
 
-          <div class="fl">{% trans "Customer" %} <span style="color:var(--red);">*</span></div>
+          <div class="fl req">{% trans "Customer" %} <span class="req-ast">*</span></div>
           <div class="fi" style="overflow:visible">
             <div class="cb" id="cb-customer">
               <input type="text" id="cb-customer-input" placeholder="{% trans "Type or select..." %}" autocomplete="off"
@@ -332,7 +340,7 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
             </div>
           </div>
 
-          <div class="fl">{% trans "Type" %} <span style="color:var(--red);">*</span></div>
+          <div class="fl req">{% trans "Type" %} <span class="req-ast">*</span></div>
           <div class="fi">
             <select name="operation_type" id="id_op_type" onchange="onTypeChange(this.value)">
               <option value="">{% trans "— Select —" %}</option>
@@ -382,7 +390,7 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
           {% endif %}
 
           
-<div class="fl">{% trans "Shipper" %} <span style="color:var(--red);">*</span></div>
+<div class="fl req">{% trans "Shipper" %} <span class="req-ast">*</span></div>
           <div class="fi" style="overflow:visible">
             <div class="cb" id="cb-shipper">
               <input type="text" id="cb-shipper-input" placeholder="{% trans "Type or select..." %}" autocomplete="off"
@@ -395,7 +403,7 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
           </div>
 
           
-<div class="fl">{% trans "Carrier" %} <span style="color:var(--red);">*</span></div>
+<div class="fl req">{% trans "Carrier" %} <span class="req-ast">*</span></div>
           <div class="fi" style="overflow:visible">
             <div class="cb" id="cb-carrier">
               <input type="text" id="cb-carrier-input" placeholder="{% trans "Type or select..." %}" autocomplete="off"
@@ -502,7 +510,7 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
         <div class="op-col">
         <div class="op-tit">{% trans "Load" %}</div>
         <div class="fg">
-          <div class="fl">{% trans "Bundle Type" %} <span style="color:var(--red);">*</span></div>
+          <div class="fl req">{% trans "Bundle Type" %} <span class="req-ast">*</span></div>
           <div class="fi" style="overflow:visible">
             <div class="cb" id="cb-bundle_type">
               <input type="text" id="cb-bundle_type-input" placeholder="{% trans "Type or select..." %}" autocomplete="off"
@@ -514,16 +522,16 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
             </div>
           </div>
 
-          <div class="fl">{% trans "Bundle Qty" %} <span style="color:var(--red);">*</span></div>
+          <div class="fl req">{% trans "Bundle Qty" %} <span class="req-ast">*</span></div>
           <div class="fi"><input type="number" name="bundle_qty" placeholder="0" min="0"></div>
 
-          <div class="fl">{% trans "Weight LBS" %} <span style="color:var(--red);">*</span></div>
+          <div class="fl req">{% trans "Weight LBS" %} <span class="req-ast">*</span></div>
           <div class="fi"><input type="number" name="weight_lbs" id="id_lbs" placeholder="0.00" step="0.01" oninput="syncKgs(this.value)"></div>
 
           <div class="fl">{% trans "Weight KGS" %}</div>
           <div class="fi"><input type="number" name="weight_kgs" id="id_kgs" placeholder="0.00" step="0.01" oninput="syncLbs(this.value)"></div>
 
-          <div class="fl" style="align-self:flex-start;padding-top:7px">{% trans "Description" %}<span style="color:var(--red);">*</span></div>
+          <div class="fl req" style="align-self:flex-start;padding-top:7px">{% trans "Description" %} <span class="req-ast">*</span></div>
           <div class="fi fi-ta"><textarea name="description" placeholder="{% trans "Merchandise description..." %}"></textarea></div>
 
           <div class="fl" style="align-self:flex-start;padding-top:7px">{% trans "Note" %}</div>

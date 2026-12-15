@@ -78,6 +78,14 @@ body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--ink
 .card-title{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);margin-bottom:14px;padding-left:8px;border-left:3px solid var(--accent)}
 .form-row{margin-bottom:14px}
 .form-row label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink);margin-bottom:6px}
+/* Los obligatorios: franja roja junto al titulo y la casilla con borde rojo,
+   rosada mientras siga vacia (lo pidio Diego el 15 dic 2026). Son los mismos
+   que exige operation_create; antes la fecha, el remitente, el transportista y
+   el tipo de bulto no llevaban asterisco aqui aunque el servidor los pedia. */
+.form-row.req label{border-left:3px solid var(--red);padding-left:7px}
+.req-ast{color:var(--red);font-size:14px}
+.form-row.req .form-input:placeholder-shown,.form-row.req .cb-input:placeholder-shown,.form-row.req select.form-input:has(option[value=""]:checked){border-color:var(--red);background:color-mix(in srgb,var(--rsoft) 45%,var(--surface))}
+.form-row.req .form-input:focus,.form-row.req .cb-input:focus{border-color:var(--accent)}
 .form-input{width:100%;padding:11px 14px;border:2px solid var(--bdr-fuerte);border-radius:var(--r);font-family:'IBM Plex Sans',sans-serif;font-size:15px;color:var(--ink);background:var(--surface);outline:none;transition:border-color .15s,box-shadow .15s;-webkit-appearance:none;appearance:none;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--asoft)}
 select.form-input{height:48px;color:var(--ink)}
@@ -249,14 +257,14 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
           hx-on::after-request="onMobSave(event)">
       {% csrf_token %}
 
-      <div class="form-row">
-        <label>{% trans "Date" %}</label>
+      <div class="form-row req">
+        <label>{% trans "Date" %} <span class="req-ast">*</span></label>
         <input type="date" name="date" id="mob-date" class="form-input">
       </div>
 
       <!-- #5: All dropdowns are catalog-only (cb-only — no free text allowed) -->
-      <div class="form-row">
-        <label>{% trans "Customer" %} <span style="color:var(--red)">*</span></label>
+      <div class="form-row req">
+        <label>{% trans "Customer" %} <span class="req-ast">*</span></label>
         <div class="cb" id="mob-cb-customer">
           <input type="text" class="cb-input" id="mob-cb-customer-input"
                  placeholder="{% trans "Tap to select customer..." %}" autocomplete="off" readonly
@@ -267,8 +275,8 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
         </div>
       </div>
 
-      <div class="form-row">
-        <label>{% trans "Type of Operation" %} <span style="color:var(--red)">*</span></label>
+      <div class="form-row req">
+        <label>{% trans "Type of Operation" %} <span class="req-ast">*</span></label>
         <select name="operation_type" id="mob-op-type" class="form-input" onchange="mobOnTypeChange(this.value)">
           <option value="">{% trans "— Select —" %}</option>
           {% for valor, etiqueta in tipos_de_operacion %}
@@ -317,8 +325,8 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
       </div>
       {% endif %}
 
-      <div class="form-row">
-        <label>{% trans "Shipper" %}</label>
+      <div class="form-row req">
+        <label>{% trans "Shipper" %} <span class="req-ast">*</span></label>
         <div class="cb" id="mob-cb-shipper">
           <input type="text" class="cb-input" id="mob-cb-shipper-input"
                  placeholder="{% trans "Tap to select shipper..." %}" autocomplete="off" readonly
@@ -377,8 +385,8 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
         <input type="text" name="seal" class="form-input" placeholder="{% trans "Seal #..." %}">
       </div>
 
-      <div class="form-row">
-        <label>{% trans "Carrier" %}</label>
+      <div class="form-row req">
+        <label>{% trans "Carrier" %} <span class="req-ast">*</span></label>
         <div class="cb" id="mob-cb-carrier">
           <input type="text" class="cb-input" id="mob-cb-carrier-input"
                  placeholder="{% trans "Tap to select carrier..." %}" autocomplete="off" readonly
@@ -399,8 +407,8 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
         <input type="text" name="trailer" class="form-input" placeholder="{% trans "Trailer #..." %}">
       </div>
 
-      <div class="form-row">
-        <label>{% trans "Bundle Type" %}</label>
+      <div class="form-row req">
+        <label>{% trans "Bundle Type" %} <span class="req-ast">*</span></label>
         <div class="cb" id="mob-cb-bundle_type">
           <input type="text" class="cb-input" id="mob-cb-bundle_type-input"
                  placeholder="{% trans "Tap to select bundle type..." %}" autocomplete="off" readonly
@@ -411,13 +419,13 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
         </div>
       </div>
 
-      <div class="form-row">
-        <label>{% trans "Bundle Qty" %} <span style="color:var(--red)">*</span></label>
+      <div class="form-row req">
+        <label>{% trans "Bundle Qty" %} <span class="req-ast">*</span></label>
         <input type="number" name="bundle_qty" class="form-input" placeholder="0" min="0" inputmode="numeric">
       </div>
 
-      <div class="form-row">
-        <label>{% trans "Weight LBS" %} <span style="color:var(--red)">*</span></label>
+      <div class="form-row req">
+        <label>{% trans "Weight LBS" %} <span class="req-ast">*</span></label>
         <input type="number" name="weight_lbs" id="mob-lbs" class="form-input"
                placeholder="0.00" step="0.01" inputmode="decimal"
                oninput="if(this.value)document.getElementById('mob-kgs').value=(parseFloat(this.value)*0.453592).toFixed(2)">
@@ -430,8 +438,8 @@ contenedor, htmx no encontraba donde pintar las cifras y las pegaba en el
                oninput="if(this.value)document.getElementById('mob-lbs').value=(parseFloat(this.value)/0.453592).toFixed(2)">
       </div>
 
-      <div class="form-row">
-        <label>{% trans "Description" %} <span style="color:var(--red)">*</span></label>
+      <div class="form-row req">
+        <label>{% trans "Description" %} <span class="req-ast">*</span></label>
         <textarea name="description" class="form-input" placeholder="{% trans "Merchandise description..." %}"></textarea>
       </div>
 
