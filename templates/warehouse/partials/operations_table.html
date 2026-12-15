@@ -115,13 +115,19 @@ boton dice cuantos grupos hay escondidos para que nadie crea que se perdieron.
       <label><input type="checkbox" data-grupo="transporte" onchange="cambiarGrupo(this)"{% if 'transporte' not in ocultas %} checked{% endif %}>
         <span><b>{% trans "Transport" %}</b><small>{% trans "Shipper, carrier, PRO, trailer, seal" %}</small></span></label>
       <label><input type="checkbox" data-grupo="carga" onchange="cambiarGrupo(this)"{% if 'carga' not in ocultas %} checked{% endif %}>
-        <span><b>{% trans "Load" %}</b><small>{% trans "Packages, weight, description, note, damage" %}</small></span></label>
+        <span><b>{% trans "Load" %}</b><small>{% trans "Packages, weight, description" %}</small></span></label>
+      <label><input type="checkbox" data-grupo="factura" onchange="cambiarGrupo(this)"{% if 'factura' not in ocultas %} checked{% endif %}>
+        <span><b>{% trans "Invoice" %}</b><small>{% trans "Invoice number" %}</small></span></label>
+      <label><input type="checkbox" data-grupo="nota" onchange="cambiarGrupo(this)"{% if 'nota' not in ocultas %} checked{% endif %}>
+        <span><b>{% trans "Note" %}</b><small>{% trans "The operation's note" %}</small></span></label>
+      <label><input type="checkbox" data-grupo="dano" onchange="cambiarGrupo(this)"{% if 'dano' not in ocultas %} checked{% endif %}>
+        <span><b>{% trans "Damage" %}</b><small>{% trans "Whether it arrived damaged" %}</small></span></label>
       <label><input type="checkbox" data-grupo="aduana" onchange="cambiarGrupo(this)"{% if 'aduana' not in ocultas %} checked{% endif %}>
         <span><b>{% trans "Customs" %}</b><small>REF AA, DYS, PED</small></span></label>
       <label><input type="checkbox" data-grupo="auditoria" onchange="cambiarGrupo(this)"{% if 'auditoria' not in ocultas %} checked{% endif %}>
         <span><b>{% trans "Audit" %}</b><small>{% trans "Created by, email sent" %}</small></span></label>
       <div class="cols-menu-pie">
-        <span>{% trans "Date, Custom ID, type, status, customer, invoice and PO are always shown." %}</span>
+        <span>{% trans "Date, Custom ID, type, status, customer and PO are always shown." %}</span>
         <button type="button" class="btn btn-g btn-sm" onclick="mostrarTodosLosGrupos(this)">{% trans "Show all" %}</button>
       </div>
     </div>
@@ -263,7 +269,7 @@ boton dice cuantos grupos hay escondidos para que nadie crea que se perdieron.
           <th style="white-space:nowrap;">{% trans "Type" %}</th>
           <th style="background:var(--th-bg-acento); color:var(--th-ink-acento); white-space:nowrap;">{% trans "Status" %}</th>
           <th style="white-space:nowrap;">{% trans "Customer" %}</th>
-          <th style="white-space:nowrap;">{% trans "Invoice" %}</th>
+          <th class="g-factura" style="white-space:nowrap;">{% trans "Invoice" %}</th>
           <th style="white-space:nowrap;">PO/Order</th>
           <th class="g-bodega" style="white-space:nowrap;">{% trans "Entries Disp." %}</th>
           <th class="g-bodega" style="white-space:nowrap;" title="{% trans "Warehouse" %} · {% trans "Location" %}">{% trans "Warehouse" %} /<br>{% trans "Location" %}</th>
@@ -272,8 +278,8 @@ boton dice cuantos grupos hay escondidos para que nadie crea que se perdieron.
           <th class="g-carga" style="white-space:nowrap;" title="Qty · {% trans "Bundle Type" %}">{% trans "Packages" %}</th>
           <th class="g-carga" style="white-space:nowrap;" title="LBS · KGS">{% trans "Weight" %}</th>
           <th class="g-carga" style="white-space:nowrap;">{% trans "Description" %}</th>
-          <th class="g-carga" style="white-space:nowrap;">{% trans "Note" %}</th>
-          <th class="g-carga" style="white-space:nowrap;">{% trans "Damage" %}</th>
+          <th class="g-nota" style="white-space:nowrap;">{% trans "Note" %}</th>
+          <th class="g-dano" style="white-space:nowrap;">{% trans "Damage" %}</th>
           <th class="g-aduana" style="white-space:nowrap;" title="REF AA · DYS · PED">{% trans "Customs" %}</th>
           <th class="g-auditoria" style="white-space:nowrap;" title="{% trans "Created by" %} · {% trans "Email" %}">{% trans "Created by" %}</th>
           <th style="background:var(--th-bg-fija); color:var(--tb-ink); white-space:nowrap;">{% trans "Actions" %}</th>
@@ -333,7 +339,7 @@ boton dice cuantos grupos hay escondidos para que nadie crea que se perdieron.
             {% endif %}
           </td>
           <td style="white-space:nowrap;" title="{{ op.get_customer_display }}">{{ op.get_customer_display|truncatechars:20 }}</td>
-          <td style="white-space:nowrap;">{{ op.invoice|default:"—" }}</td>
+          <td class="g-factura" style="white-space:nowrap;">{{ op.invoice|default:"—" }}</td>
           <td style="white-space:nowrap;">{{ op.po_order|default:"—" }}</td>
           <td class="g-bodega" style="white-space:nowrap;" title="{{ op.entry_dispatched }}">{{ op.entry_dispatched|default:"—"|truncatechars:20 }}</td>
           <td class="g-bodega" style="white-space:nowrap;">
@@ -360,8 +366,8 @@ boton dice cuantos grupos hay escondidos para que nadie crea que se perdieron.
             {% else %}—{% endif %}
           </td>
           <td class="g-carga" style="white-space:nowrap;" title="{{ op.description }}">{{ op.description|default:"—"|truncatechars:25 }}</td>
-          <td class="g-carga" style="white-space:nowrap;" title="{{ op.note }}">{{ op.note|default:"—"|truncatechars:18 }}</td>
-          <td class="g-carga" style="white-space:nowrap;">{% if op.damage %}<span class="badge" style="background:var(--rsoft);color:var(--err-ink);">⚠ {% trans "Yes" %}</span>{% else %}—{% endif %}</td>
+          <td class="g-nota" style="white-space:nowrap;" title="{{ op.note }}">{{ op.note|default:"—"|truncatechars:18 }}</td>
+          <td class="g-dano" style="white-space:nowrap;">{% if op.damage %}<span class="badge" style="background:var(--rsoft);color:var(--err-ink);">⚠ {% trans "Yes" %}</span>{% else %}—{% endif %}</td>
           <td class="g-aduana" style="white-space:nowrap;">
             {% if op.ref_aa or op.ref_dys or op.pedimento %}
               {% if op.ref_aa %}<span class="op-lin"><span class="op-et">AA</span> {{ op.ref_aa }}</span>{% endif %}
@@ -385,6 +391,7 @@ boton dice cuantos grupos hay escondidos para que nadie crea que se perdieron.
               <button type="button" class="btn-action acc-mas" onclick="abrirAcciones(this)"
                       aria-haspopup="menu" aria-expanded="false" title="{% trans "More actions" %}">&#8943;</button>
               <div class="acc-menu" role="menu" hidden>
+                <a role="menuitem" href="{% url 'operation_label' op.pk %}" target="_blank" onclick="cerrarAcciones()">&#127991; {% trans "Labels" %}</a>
                 <button type="button" role="menuitem" onclick="cerrarAcciones(); openEditModal({{ op.pk }})">&#9998; {% trans "Edit" %}</button>
                 <a role="menuitem" href="{% url 'operation_pdf' op.pk %}" target="_blank" onclick="cerrarAcciones()">&#128196; {% trans "PDF" %}</a>
                 <button type="button" role="menuitem" onclick="cerrarAcciones(); openDigitalWithId('{{ op.custom_id }}')">📱 {% trans "Digital" %}</button>
@@ -430,6 +437,9 @@ boton dice cuantos grupos hay escondidos para que nadie crea que se perdieron.
 .ops-raiz.ocultar-bodega .g-bodega,
 .ops-raiz.ocultar-transporte .g-transporte,
 .ops-raiz.ocultar-carga .g-carga,
+.ops-raiz.ocultar-factura .g-factura,
+.ops-raiz.ocultar-nota .g-nota,
+.ops-raiz.ocultar-dano .g-dano,
 .ops-raiz.ocultar-aduana .g-aduana,
 .ops-raiz.ocultar-auditoria .g-auditoria { display:none; }
 

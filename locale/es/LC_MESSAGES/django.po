@@ -5173,3 +5173,21 @@ msgstr "Nuevo Laredo"
 
 msgid "Colombia"
 msgstr "Colombia"
+
+msgid "Invoice number"
+msgstr "Número de factura"
+
+msgid "The operation's note"
+msgstr "La nota de la operación"
+
+msgid "Whether it arrived damaged"
+msgstr "Si llegó con daño"
+
+msgid "Labels"
+msgstr "Etiquetas"
+
+msgid "Packages, weight, description"
+msgstr "Bultos, peso, descripción"
+
+msgid "Date, Custom ID, type, status, customer and PO are always shown."
+msgstr "La fecha, el Custom ID, el tipo, el estado, el cliente y el pedido siempre se ven."

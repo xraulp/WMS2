@@ -92,6 +92,20 @@ class GruposTests(BaseDeColumnas):
         # Esconder no quita el dato del HTML: solo lo deja de pintar el CSS.
         self.assertIn('PRO-123', html)
 
+    def test_factura_nota_y_dano_se_esconden_solos(self):
+        """Son grupos de una columna para dejar la tabla angosta: esconder la
+        nota no esconde la carga, ni la factura deja de estar en la fila."""
+        self.client.post('/preferencias/columnas/', {'ocultas': 'factura,nota,dano'})
+        self.perfil.refresh_from_db()
+        self.assertEqual(self.perfil.grupos_ocultos(), ['factura', 'nota', 'dano'])
+        html = self.tabla()
+        self.assertIn('class="ops-raiz ocultar-factura ocultar-nota ocultar-dano"', html)
+        self.assertIn('data-grupo="carga" onchange="cambiarGrupo(this)" checked>', html)
+        self.assertIn('<td class="g-factura" style="white-space:nowrap;">FAC-1</td>', html)
+        self.assertIn('class="g-nota"', html)
+        self.assertIn('class="g-dano"', html)
+        self.assertIn('Fragil', html)
+
     def test_hace_falta_haber_entrado(self):
         self.client.logout()
         respuesta = self.client.post('/preferencias/columnas/', {'ocultas': 'carga'})
@@ -107,9 +121,16 @@ class MenuDeAccionesTests(BaseDeColumnas):
         antes_del_menu = celda.split('class="acc-menu"')[0]
         self.assertIn("openModal('", antes_del_menu)
         self.assertIn('acc-mas', antes_del_menu)
-        for accion in ['openEditModal(', '/pdf', 'openDigitalWithId(', 'confirmDelete(']:
+        for accion in ['/label', 'openEditModal(', '/pdf', 'openDigitalWithId(', 'confirmDelete(']:
             self.assertIn(accion, menu, accion)
             self.assertNotIn(accion, antes_del_menu, accion)
+
+    def test_etiquetas_va_primero(self):
+        """Etiquetas, Editar, PDF, Digital y Borrar, en ese orden."""
+        menu = self.tabla().split('class="acc-menu"')[1].split('</div>')[0]
+        posiciones = [menu.index(a) for a in
+                      ['/label', 'openEditModal(', '/pdf', 'openDigitalWithId(', 'confirmDelete(']]
+        self.assertEqual(posiciones, sorted(posiciones))
 
     def test_el_cliente_no_ve_eliminar(self):
         self.perfil.role = 'customer'

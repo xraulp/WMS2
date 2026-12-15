@@ -306,7 +306,11 @@ class UserProfile(models.Model):
     # que decide cada quien, no algo que el sistema le quite de entrada. Va en
     # el perfil por lo mismo que el tema: se espera encontrarlo igual en otra
     # computadora.
-    GRUPOS_DE_COLUMNAS = ['bodega', 'transporte', 'carga', 'aduana', 'auditoria']
+    # Factura, nota y dano son grupos de una sola columna para poder dejar la
+    # tabla angosta (lo pidio Diego el 14 dic 2026); antes la factura se veia
+    # siempre y la nota y el dano iban dentro de Carga.
+    GRUPOS_DE_COLUMNAS = ['bodega', 'transporte', 'carga', 'factura', 'nota',
+                          'dano', 'aduana', 'auditoria']
     columnas_ocultas = models.CharField(max_length=100, blank=True, default='',
                                         verbose_name='Columnas ocultas en Operaciones')
     created_at      = models.DateTimeField(auto_now_add=True, null=True, blank=True)
