@@ -1075,3 +1075,55 @@ class SinJavaScriptSigueHabiendoCaminoTests(BaseDeLaHoja):
         self.assertContains(
             respuesta,
             'href="/impuestos/%s/calculo/"' % self.r.pk)
+
+
+class LaHojaNoConsultaPorEmbarqueTests(BaseDeLaHoja):
+    """
+    La hoja de un cliente grande tiene que abrir.
+
+    El 15 dic 2026 la de un cliente con unos 300 embarques daba Internal Server
+    Error: cada renglon preguntaba por su pedimento y su factura, varias veces,
+    y con mas de 600 consultas la peticion pasaba de los 30 s en que gunicorn
+    la corta. Lo que se cuida aqui es que el numero de consultas no crezca con
+    los embarques.
+    """
+
+    def _embarques(self, n, desde):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        from .models import OperationDocument, Pedimento, PedimentoBundle
+        for i in range(desde, desde + n):
+            op = WarehouseOperation.objects.create(
+                tenant=self.tenant, operation_type='ENTRY',
+                custom_id='ED-N%03d' % i, customer=self.cliente,
+                created_by=self.jefa, bundle_qty=1)
+            RenglonDeImpuestos.objects.create(
+                tenant=self.tenant, customer=self.cliente, operation=op,
+                valor_mercancia=Decimal('100.00'))
+            ped = Pedimento.objects.create(
+                tenant=self.tenant, customer=self.cliente, orden=i,
+                estado=Pedimento.EN_REVISION)
+            PedimentoBundle.objects.create(pedimento=ped, operation=op, bultos=1)
+            if i % 2:
+                OperationDocument.objects.create(
+                    tenant=self.tenant, operation=op,
+                    ranura=OperationDocument.RANURA_FACTURA_COMERCIAL,
+                    file=SimpleUploadedFile('f%d.pdf' % i, b'%PDF-1.4'))
+
+    def _consultas(self, url):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        with CaptureQueriesContext(connection) as q:
+            respuesta = self.client.get(url)
+        self.assertEqual(respuesta.status_code, 200)
+        return len(q.captured_queries)
+
+    def test_la_pantalla_y_el_pdf_no_crecen_con_los_embarques(self):
+        self.client.force_login(self.jefa)
+        url = '/impuestos/?customer=%d' % self.cliente.pk
+        pdf = '/impuestos/pdf/?customer=%d' % self.cliente.pk
+        self._embarques(3, 100)
+        pocos = (self._consultas(url), self._consultas(pdf))
+        self._embarques(12, 200)
+        muchos = (self._consultas(url), self._consultas(pdf))
+        self.assertEqual(pocos, muchos)

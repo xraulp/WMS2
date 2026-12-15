@@ -7,7 +7,7 @@ from django.views.decorators.http import require_POST, require_GET
 from django.core.mail import EmailMessage
 from django.template.loader import render_to_string
 from django.utils import timezone
-from django.db.models import Q, Count, Sum, Max, F, OuterRef, Subquery
+from django.db.models import Q, Count, Sum, Max, F, OuterRef, Subquery, Prefetch
 from django.db import connection, transaction
 from django.conf import settings
 from django.utils.translation import gettext as _
@@ -6112,11 +6112,28 @@ def impuestos_panel(request):
         return render(request, 'warehouse/impuestos.html', contexto)
 
     parametros = ParametrosDeImpuestos.vigentes(tenant)
+    # El pedimento y la factura de cada embarque se traen de una vez: antes
+    # cada renglon los preguntaba por su lado, varias veces, y la hoja de un
+    # cliente con 300 embarques hacia mas de 600 consultas.
     renglones = list(RenglonDeImpuestos.objects
                      .filter(tenant=tenant, customer=cliente, en_la_hoja=True)
                      .select_related('operation', 'carrier', 'customer', 'tenant')
+                     .prefetch_related(
+                         Prefetch('operation__renglones_de_pedimento',
+                                  queryset=PedimentoBundle.objects
+                                  .select_related('pedimento')
+                                  .order_by('operation__custom_id', 'pk')),
+                         Prefetch('operation__documents',
+                                  queryset=OperationDocument.objects.filter(
+                                      ranura=OperationDocument.RANURA_FACTURA_COMERCIAL),
+                                  to_attr='_facturas_comerciales'),
+                         # Los archivos del embarque, para elegir cual es la factura.
+                         'operation__documents')
                      .order_by('-created_at'))
     renglones = _cerrar_los_que_ya_terminaron(renglones)
+    # Los parametros de cada fecha, elegidos en memoria: una consulta para
+    # toda la hoja en vez de una por renglon.
+    elegir = ParametrosDeImpuestos.selector(tenant)
 
     total = Decimal('0')
     sin_factura = 0
@@ -6127,7 +6144,7 @@ def impuestos_panel(request):
         # factura ya esta, no hay nada que elegir.
         r.del_expediente = ([] if r.tiene_factura or not r.operation_id
                             else list(r.operation.documents.all()))
-        r.estimado = r.impuesto_estimado
+        r.estimado = r.estimar(elegir)
         if r.estimado:
             total += r.estimado
         if not r.tiene_factura:
@@ -6311,15 +6328,30 @@ def _renglones_de_la_hoja(tenant, cliente):
     hoja que se imprime distinta de como se ve no es la misma hoja.
     """
     parametros = ParametrosDeImpuestos.vigentes(tenant)
+    # El pedimento y la factura de cada embarque se traen de una vez: antes
+    # cada renglon los preguntaba por su lado, varias veces, y la hoja de un
+    # cliente con 300 embarques hacia mas de 600 consultas.
     renglones = list(RenglonDeImpuestos.objects
                      .filter(tenant=tenant, customer=cliente, en_la_hoja=True)
                      .select_related('operation', 'carrier', 'customer', 'tenant')
+                     .prefetch_related(
+                         Prefetch('operation__renglones_de_pedimento',
+                                  queryset=PedimentoBundle.objects
+                                  .select_related('pedimento')
+                                  .order_by('operation__custom_id', 'pk')),
+                         Prefetch('operation__documents',
+                                  queryset=OperationDocument.objects.filter(
+                                      ranura=OperationDocument.RANURA_FACTURA_COMERCIAL),
+                                  to_attr='_facturas_comerciales'))
                      .order_by('-created_at'))
     renglones = _cerrar_los_que_ya_terminaron(renglones)
+    # Los parametros de cada fecha, elegidos en memoria: una consulta para
+    # toda la hoja en vez de una por renglon.
+    elegir = ParametrosDeImpuestos.selector(tenant)
 
     total = Decimal('0')
     for r in renglones:
-        r.estimado = r.impuesto_estimado
+        r.estimado = r.estimar(elegir)
         if r.estimado:
             total += r.estimado
 

@@ -3268,6 +3268,28 @@ class ParametrosDeImpuestos(models.Model):
                 .order_by('-vigente_desde', '-created_at').first())
         return fila or cls(tenant=tenant, vigente_desde=fecha)
 
+    @classmethod
+    def selector(cls, tenant):
+        """
+        `vigentes` para muchas fechas con una sola consulta.
+
+        Devuelve una funcion `elegir(fecha)` que contesta lo mismo que
+        `vigentes(tenant, fecha)`, pero eligiendo en memoria entre las filas
+        del tenant, que son pocas. La usa la hoja de impuestos, donde cada
+        embarque tiene su propia fecha y preguntar uno por uno era una
+        consulta por renglon.
+        """
+        filas = list(cls.objects.filter(tenant=tenant)
+                     .order_by('-vigente_desde', '-created_at'))
+
+        def elegir(fecha=None):
+            fecha = fecha or timezone.localdate()
+            for fila in filas:
+                if fila.vigente_desde <= fecha:
+                    return fila
+            return cls(tenant=tenant, vigente_desde=fecha)
+        return elegir
+
 
 class RenglonDeImpuestos(models.Model):
     """
@@ -3447,9 +3469,26 @@ class RenglonDeImpuestos(models.Model):
 
     @property
     def pedimento(self):
-        """El pedimento en el que cayeron los bultos de este embarque."""
+        """
+        El pedimento en el que cayeron los bultos de este embarque.
+
+        Lo preguntan el status, `ya_termino` y el numero de la hoja, y cada
+        pregunta era una consulta. Cuando la hoja trae los bultos ya cargados
+        (`_renglones_de_la_hoja` e `impuestos_panel`, con `prefetch_related`)
+        no se consulta nada: con 300 embarques eran mas de 600 consultas y la
+        hoja de un cliente grande pasaba de los 30 s en que gunicorn corta la
+        peticion (Internal Server Error, 15 dic 2026).
+
+        No es `cached_property` a proposito: un renglon que se relee con
+        `refresh_from_db` despues de subir la factura o de armar el pedimento
+        tiene que ver el cambio, y `refresh_from_db` no limpia esa cache.
+        """
         if not self.operation:
             return None
+        cargados = getattr(self.operation, '_prefetched_objects_cache', {})
+        if 'renglones_de_pedimento' in cargados:
+            renglones = list(self.operation.renglones_de_pedimento.all())
+            return renglones[0].pedimento if renglones else None
         renglon = self.operation.renglones_de_pedimento.select_related(
             'pedimento').first()
         return renglon.pedimento if renglon else None
@@ -3479,9 +3518,17 @@ class RenglonDeImpuestos(models.Model):
 
     @property
     def factura_comercial(self):
-        """El archivo de la factura, si esta cargado."""
+        """
+        El archivo de la factura, si esta cargado.
+
+        Igual que `pedimento`: si la hoja ya trajo las facturas
+        (`_facturas_comerciales`), no se consulta.
+        """
         if not self.operation:
             return None
+        cargadas = getattr(self.operation, '_facturas_comerciales', None)
+        if cargadas is not None:
+            return cargadas[0] if cargadas else None
         return self.operation.documents.filter(
             ranura=OperationDocument.RANURA_FACTURA_COMERCIAL).first()
 
@@ -3670,11 +3717,21 @@ class RenglonDeImpuestos(models.Model):
         `None`: la columna va vacia y el renglon sale en la hoja del dia
         pidiendo el documento, que es para lo que existe.
         """
+        return self.estimar()
+
+    def estimar(self, elegir=None):
+        """
+        `impuesto_estimado`, con los parametros elegidos por `elegir`.
+
+        `elegir` es el de `ParametrosDeImpuestos.selector`: la hoja entera lo
+        comparte y asi no pide los parametros de nuevo en cada renglon.
+        """
         if self.impuesto_reportado is not None:
             return self.impuesto_reportado
         if not self.valor_mercancia:
             return None
-        return self.calcular()['T_total_pedimento']
+        parametros = elegir(self.fecha_reportado) if elegir else None
+        return self.calcular(parametros)['T_total_pedimento']
 
 
 # ═══════════════════════════════════════════════════════════════════════════
